@@ -84,7 +84,7 @@ class Notifier:
     async def new_listings(self, channels: NotifyChannels, search_name: str, listings: list[StoredListing]) -> None:
         if not listings:
             return
-        subject = f"[bcnflats] {len(listings)} new for “{search_name}”"
+        subject = f"[Mira Flats] {len(listings)} new for “{search_name}”"
         body = "\n\n".join(format_listing_line(l) for l in listings)
         tasks = []
         if channels.email and self.mailer.configured:

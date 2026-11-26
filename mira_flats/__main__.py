@@ -1,4 +1,4 @@
-"""CLI: python -m bcnflats {search,serve,run-alerts}"""
+"""CLI: python -m mira_flats {search,serve,run-alerts}"""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ async def _run_alerts() -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    parser = argparse.ArgumentParser(prog="bcnflats")
+    parser = argparse.ArgumentParser(prog="mira-flats")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("search", help="Refresh sources and print matching apartments")
@@ -89,7 +89,7 @@ def main() -> None:
     else:
         import uvicorn
 
-        uvicorn.run("bcnflats.app:app", host=args.host, port=args.port)
+        uvicorn.run("mira_flats.app:app", host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Wiring + FastAPI HTTP API. Run with: uvicorn bcnflats.app:app"""
+"""Wiring + FastAPI HTTP API. Run with: uvicorn mira_flats.app:app"""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from .sources.agency import AgencySource, load_agency_configs
 from .sources.base import Source
 from .sources.idealista import IdealistaSource
 
-log = logging.getLogger("bcnflats")
+log = logging.getLogger("mira_flats")
 
 
 def build_sources(settings: Settings) -> list[Source]:
@@ -103,7 +103,7 @@ def create_app(container: Container | None = None) -> FastAPI:
         await c.aclose()
 
     app = FastAPI(
-        title="bcnflats",
+        title="Mira Flats",
         description="Find, track and enquire about apartments in Barcelona (Idealista API + agency websites).",
         version="0.1.0",
         lifespan=lifespan,

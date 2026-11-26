@@ -1,7 +1,7 @@
 import pytest
 
-from bcnflats.areas import area_matches, canonical_area, district_of
-from bcnflats.parsing import (
+from mira_flats.areas import area_matches, canonical_area, district_of
+from mira_flats.parsing import (
     parse_bedrooms,
     parse_elevator,
     parse_furnished,

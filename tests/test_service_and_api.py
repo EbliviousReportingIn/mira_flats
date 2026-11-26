@@ -4,9 +4,9 @@ from datetime import datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from bcnflats.app import Container, create_app
-from bcnflats.config import Settings
-from bcnflats.models import Listing, SearchQuery
+from mira_flats.app import Container, create_app
+from mira_flats.config import Settings
+from mira_flats.models import Listing, SearchQuery
 
 
 class FakeSource:
@@ -79,7 +79,7 @@ def test_refresh_dedupe_and_price_history(container):
 
 
 def test_saved_search_alerts_only_once(container):
-    from bcnflats.models import NotifyChannels, SavedSearchIn
+    from mira_flats.models import NotifyChannels, SavedSearchIn
 
     search = container.db.create_search(
         SavedSearchIn(name="gracia", query=SearchQuery(areas=["gracia"]), notify=NotifyChannels(email="me@x.test"))

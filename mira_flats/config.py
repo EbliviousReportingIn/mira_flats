@@ -34,7 +34,7 @@ def _bool(name: str, default: bool) -> bool:
 
 @dataclass
 class Settings:
-    db_path: str = "bcnflats.db"
+    db_path: str = "mira_flats.db"
     agencies_file: str | None = "agencies.json"
 
     # Idealista official API (request access at https://developers.idealista.com)
@@ -43,7 +43,7 @@ class Settings:
     idealista_max_pages: int = 1  # the free API quota is small: every page is one request
 
     # Polite crawling of agency websites
-    user_agent: str = "bcnflats/0.1 (personal apartment search)"
+    user_agent: str = "mira-flats/0.1 (personal apartment search)"
     min_request_interval: float = 3.0  # seconds between requests to the same host
     respect_robots: bool = True
 
@@ -67,16 +67,16 @@ class Settings:
     def from_env(cls) -> "Settings":
         load_dotenv()
         return cls(
-            db_path=_env("BCNFLATS_DB", cls.db_path),
-            agencies_file=_env("BCNFLATS_AGENCIES_FILE", cls.agencies_file),
+            db_path=_env("MIRA_FLATS_DB", cls.db_path),
+            agencies_file=_env("MIRA_FLATS_AGENCIES_FILE", cls.agencies_file),
             idealista_api_key=_env("IDEALISTA_API_KEY"),
             idealista_api_secret=_env("IDEALISTA_API_SECRET"),
             idealista_max_pages=int(_env("IDEALISTA_MAX_PAGES", "1")),
-            user_agent=_env("BCNFLATS_USER_AGENT", cls.user_agent),
-            min_request_interval=float(_env("BCNFLATS_MIN_REQUEST_INTERVAL", "3")),
-            respect_robots=_bool("BCNFLATS_RESPECT_ROBOTS", True),
-            poll_interval_minutes=int(_env("BCNFLATS_POLL_MINUTES", "0")),
-            stale_after_days=int(_env("BCNFLATS_STALE_AFTER_DAYS", "7")),
+            user_agent=_env("MIRA_FLATS_USER_AGENT", cls.user_agent),
+            min_request_interval=float(_env("MIRA_FLATS_MIN_REQUEST_INTERVAL", "3")),
+            respect_robots=_bool("MIRA_FLATS_RESPECT_ROBOTS", True),
+            poll_interval_minutes=int(_env("MIRA_FLATS_POLL_MINUTES", "0")),
+            stale_after_days=int(_env("MIRA_FLATS_STALE_AFTER_DAYS", "7")),
             smtp_host=_env("SMTP_HOST"),
             smtp_port=int(_env("SMTP_PORT", "587")),
             smtp_user=_env("SMTP_USER"),

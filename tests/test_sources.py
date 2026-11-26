@@ -3,10 +3,10 @@ import json
 
 import httpx
 
-from bcnflats.http import PoliteClient
-from bcnflats.models import SearchQuery
-from bcnflats.sources.agency import AgencyConfig, AgencySource, CardSelectors, extract_jsonld
-from bcnflats.sources.idealista import IdealistaSource
+from mira_flats.http import PoliteClient
+from mira_flats.models import SearchQuery
+from mira_flats.sources.agency import AgencyConfig, AgencySource, CardSelectors, extract_jsonld
+from mira_flats.sources.idealista import IdealistaSource
 
 JSONLD_PAGE = """
 <html><head>
@@ -102,7 +102,7 @@ def test_polite_client_backs_off_on_429(monkeypatch):
     async def fake_sleep(s):
         sleeps.append(s)
 
-    monkeypatch.setattr("bcnflats.http.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("mira_flats.http.asyncio.sleep", fake_sleep)
     client = PoliteClient("t", min_interval=0, transport=httpx.MockTransport(handler))
     assert asyncio.run(client.get_text("https://x.test/a")) == "ok"
     assert 7 in sleeps

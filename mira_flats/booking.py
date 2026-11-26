@@ -252,9 +252,9 @@ class BookingService:
         lines = [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
-            "PRODID:-//bcnflats//EN",
+            "PRODID:-//mira-flats//EN",
             "BEGIN:VEVENT",
-            f"UID:inquiry-{inquiry.id}@bcnflats",
+            f"UID:inquiry-{inquiry.id}@mira-flats",
             f"DTSTAMP:{now().strftime(fmt)}",
             f"DTSTART:{start.strftime(fmt)}",
             f"DTEND:{end.strftime(fmt)}",

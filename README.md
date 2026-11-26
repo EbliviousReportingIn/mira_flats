@@ -1,4 +1,4 @@
-# bcnflats
+# Mira Flats
 
 A self-hosted service that collects apartment listings in Barcelona from **Idealista** and
 **real-estate agency websites** into one de-duplicated feed. It alerts you when new matches
@@ -72,10 +72,10 @@ templates can use `{page}`, `{min_price}`, `{max_price}`, `{min_bedrooms}` and `
 
 ```bash
 # one-off search from the terminal
-bcnflats search --max-price 1600 --min-bedrooms 2 --area Gràcia --area "Sant Antoni" --elevator --sort deal
+mira-flats search --max-price 1600 --min-bedrooms 2 --area Gràcia --area "Sant Antoni" --elevator --sort deal
 
 # API + interactive docs at http://127.0.0.1:8000/docs
-bcnflats serve
+mira-flats serve
 ```
 
 ```bash
@@ -87,8 +87,8 @@ curl -X POST localhost:8000/searches -H 'content-type: application/json' -d '{
 }'
 ```
 
-Alerts run while the server is up if `BCNFLATS_POLL_MINUTES` is set, or from cron with
-`bcnflats run-alerts`. You're notified about each flat only once per saved search.
+Alerts run while the server is up if `MIRA_FLATS_POLL_MINUTES` is set, or from cron with
+`mira-flats run-alerts`. You're notified about each flat only once per saved search.
 
 ### API
 
