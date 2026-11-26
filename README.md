@@ -68,6 +68,28 @@ entries, the first example entry (`search_urls` + `fetch_details`) is enough. If
 `selectors` with the CSS selectors for a listing card and its price, address and features. URL
 templates can use `{page}`, `{min_price}`, `{max_price}`, `{min_bedrooms}` and `{min_size}`.
 
+## Web UI
+
+Run `mira-flats serve` and open http://127.0.0.1:8000. The UI is a single HTML file
+(`mira_flats/static/index.html`) with no build step, served by the API.
+
+- **Search**: filter by rent or buy, price (with quick presets), minimum bedrooms, size,
+  districts and barris, furnished, lift and source. You can also show only flats below the
+  district €/m², flats whose price has dropped, or flats first seen in the last 48 hours.
+  Filters are kept in the URL, so you can bookmark or share a search. *Fetch new listings*
+  pulls fresh results from every source.
+- **Listing panel**: photos, key numbers, price history, every site the flat is listed on, and
+  contact details, plus *Request a visit*: choose a language and the times you can visit,
+  review the draft, then send it.
+- **Saved searches**: save the current filters with email, Telegram or webhook alerts, and run
+  any of them on demand.
+- **Inquiries**: follow each flat from draft to sent, visit scheduled, applied and decision.
+  Copy messages for portals that have no email address, add notes, and download each visit as
+  a calendar file.
+- **Profile**: the applicant details that go into every message.
+
+Light and dark themes, and phone layouts, are supported.
+
 ## Usage
 
 ```bash

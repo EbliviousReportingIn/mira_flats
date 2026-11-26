@@ -134,3 +134,13 @@ def test_api_booking_flow(container):
         manual = client.post(f"/inquiries/{d['id']}/send").json()
         assert manual["status"] == "manual_pending"
         assert manual["contact_url"] == raval["url"]
+
+
+def test_ui_and_meta(container):
+    with TestClient(create_app(container)) as client:
+        page = client.get("/")
+        assert page.status_code == 200 and "<title>Mira Flats</title>" in page.text
+        meta = client.get("/meta").json()
+        assert "Gràcia" in meta["districts"] and "La Vila de Gràcia" in meta["districts"]["Gràcia"]
+        assert meta["transitions"]["draft"] == ["cancelled", "manual_pending", "sent"]
+        assert meta["email_configured"] is True  # dry-run counts as configured

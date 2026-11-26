@@ -6,10 +6,13 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.responses import HTMLResponse
 
-from .booking import BookingError, BookingService
+from .areas import DISTRICTS
+from .booking import TRANSITIONS, BookingError, BookingService
 from .config import Settings
 from .db import Database
 from .http import PoliteClient
@@ -31,6 +34,7 @@ from .sources.base import Source
 from .sources.idealista import IdealistaSource
 
 log = logging.getLogger("mira_flats")
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 def build_sources(settings: Settings) -> list[Source]:
@@ -118,9 +122,22 @@ def create_app(container: Container | None = None) -> FastAPI:
         except BookingError as exc:
             raise HTTPException(status_code=409 if "cannot" in str(exc) or "only" in str(exc) else 400, detail=str(exc))
 
+    @app.get("/", include_in_schema=False)
+    def ui():
+        return HTMLResponse((STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+
     @app.get("/health")
     def health():
         return {"ok": True}
+
+    @app.get("/meta", summary="Districts, sources, inquiry statuses and email setup, for the UI")
+    def meta():
+        return {
+            "districts": DISTRICTS,
+            "sources": [s.name for s in c().service.sources if not s.name.startswith("_")],
+            "transitions": {k: sorted(v) for k, v in TRANSITIONS.items()},
+            "email_configured": c().mailer.configured,
+        }
 
     @app.get("/sources")
     def sources():
