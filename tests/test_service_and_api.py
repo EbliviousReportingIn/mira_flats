@@ -1,0 +1,136 @@
+import asyncio
+from datetime import datetime
+
+import pytest
+from fastapi.testclient import TestClient
+
+from bcnflats.app import Container, create_app
+from bcnflats.config import Settings
+from bcnflats.models import Listing, SearchQuery
+
+
+class FakeSource:
+    def __init__(self, name, listings):
+        self.name = name
+        self.listings = listings
+        self.calls = 0
+
+    async def fetch(self, query):
+        self.calls += 1
+        return list(self.listings)
+
+    async def aclose(self):
+        pass
+
+
+class BrokenSource(FakeSource):
+    async def fetch(self, query):
+        raise RuntimeError("site down")
+
+
+def L(source, sid, **kw):
+    base = dict(source=source, source_id=sid, url=f"https://{source}.test/{sid}", title=f"{source} {sid}")
+    base.update(kw)
+    return Listing(**base)
+
+
+GRACIA_FLAT = dict(lat=41.4046, lon=2.1572, size_m2=70, bedrooms=2, neighborhood="Vila de Gràcia")
+
+
+@pytest.fixture
+def container(tmp_path):
+    settings = Settings(db_path=str(tmp_path / "t.db"), agencies_file=None, email_dry_run=True)
+    sources = [
+        FakeSource("idealista", [
+            L("idealista", "1", price=1450, district="Gràcia", **GRACIA_FLAT),
+            L("idealista", "2", price=1100, size_m2=55, bedrooms=1, neighborhood="El Raval", district="Ciutat Vella"),
+            L("idealista", "3", price=2500, size_m2=120, bedrooms=3, neighborhood="Sant Gervasi-Galvany"),
+        ]),
+        # same Gràcia flat, slightly cheaper, coords differ in the 5th decimal, size rounds to the same bucket
+        FakeSource("agency", [
+            L("agency", "a", price=1400, contact_email="hola@agency.test",
+              **{**GRACIA_FLAT, "lat": 41.40462, "size_m2": 71}),
+        ]),
+        BrokenSource("broken", []),
+    ]
+    c = Container(settings, sources=sources)
+    yield c
+
+
+def test_refresh_dedupe_and_price_history(container):
+    svc = container.service
+    result = asyncio.run(svc.refresh(SearchQuery()))
+    assert result.sources["idealista"].new == 3
+    assert result.sources["broken"].error.startswith("RuntimeError")
+
+    hits = svc.search(SearchQuery(max_price=1500, min_bedrooms=2, areas=["Gràcia"]))
+    assert len(hits) == 1
+    assert hits[0].source == "agency" and hits[0].price == 1400  # cheapest copy is primary
+    assert [o.source for o in hits[0].also_listed_on] == ["idealista"]
+
+    # price drop is tracked
+    svc.sources[0].listings[0] = L("idealista", "1", price=1350, district="Gràcia", **GRACIA_FLAT)
+    result = asyncio.run(svc.refresh(SearchQuery()))
+    assert result.sources["idealista"].price_changed == 1 and result.sources["idealista"].new == 0
+    l = container.db.get_listing(1)
+    assert [p.price for p in l.price_history] == [1450, 1350]
+
+    assert [h.price for h in svc.search(SearchQuery(sort="price_asc"))] == [1100, 1350, 2500]
+
+
+def test_saved_search_alerts_only_once(container):
+    from bcnflats.models import NotifyChannels, SavedSearchIn
+
+    search = container.db.create_search(
+        SavedSearchIn(name="gracia", query=SearchQuery(areas=["gracia"]), notify=NotifyChannels(email="me@x.test"))
+    )
+    fresh = asyncio.run(container.service.run_saved_search(search))
+    assert len(fresh) == 1
+    assert len(container.mailer.outbox) == 1 and "gracia" in container.mailer.outbox[0].subject
+    assert asyncio.run(container.service.run_saved_search(search)) == []
+    assert len(container.mailer.outbox) == 1
+
+
+def test_api_booking_flow(container):
+    with TestClient(create_app(container)) as client:
+        assert set(client.get("/sources").json()) == {"idealista", "agency", "broken"}
+        results = client.post("/search?refresh=true", json={"areas": ["Gràcia"]}).json()
+        flat = results[0]
+        assert flat["source"] == "agency"
+
+        # sending requires a profile
+        draft = client.post("/inquiries", json={"listing_id": flat["id"], "language": "es", "visit_slots": [
+            {"start": "2026-12-03T18:00:00", "end": "2026-12-03T20:00:00"}]}).json()
+        assert draft["status"] == "draft" and draft["recipient"] == "hola@agency.test"
+        assert "jueves 03/12 18:00–20:00" in draft["message"]
+        assert client.post(f"/inquiries/{draft['id']}/send").status_code == 409
+
+        client.put("/profile", json={
+            "full_name": "Alex Doe", "email": "alex@example.com", "phone": "+34 600 000 000",
+            "occupation": "Software engineer", "monthly_net_income": 4000, "has_nie": True,
+            "documents_ready": ["NIE", "contrato"],
+        })
+        # regenerate draft with profile filled in
+        draft = client.post("/inquiries", json={"listing_id": flat["id"], "language": "en"}).json()
+        assert "Net income: 4.000 €/month" in draft["message"] and "Alex Doe" in draft["message"]
+
+        sent = client.post(f"/inquiries/{draft['id']}/send").json()
+        assert sent["status"] == "sent"
+        assert container.mailer.outbox[-1].to == "hola@agency.test"
+        assert container.mailer.outbox[-1].reply_to == "alex@example.com"
+
+        # invalid transition
+        assert client.patch(f"/inquiries/{draft['id']}", json={"status": "accepted"}).status_code == 409
+        # schedule the visit -> calendar file
+        upd = client.patch(f"/inquiries/{draft['id']}", json={"visit_at": "2026-12-03T18:30:00", "note": "call from Marta"})
+        assert upd.json()["status"] == "visit_scheduled"
+        ics = client.get(f"/inquiries/{draft['id']}/visit.ics")
+        assert ics.headers["content-type"].startswith("text/calendar")
+        assert "DTSTART:20261203T173000Z" in ics.text  # 18:30 Madrid (CET) = 17:30 UTC
+
+        # an idealista-only listing has no email -> manual
+        raval = client.post("/search", json={"areas": ["Raval"]}).json()[0]
+        d = client.post("/inquiries", json={"listing_id": raval["id"]}).json()
+        manual = client.post(f"/inquiries/{d['id']}/send").json()
+        assert manual["status"] == "manual_pending"
+        assert manual["contact_url"] == raval["url"]

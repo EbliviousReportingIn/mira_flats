@@ -1,0 +1,59 @@
+import pytest
+
+from bcnflats.areas import area_matches, canonical_area, district_of
+from bcnflats.parsing import (
+    parse_bedrooms,
+    parse_elevator,
+    parse_furnished,
+    parse_number,
+    parse_size,
+)
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("1.250 €/mes", 1250),
+        ("1,250 €", 1250),
+        ("1.250,50 €", 1250.5),
+        ("1,250.50", 1250.5),
+        ("75,5 m²", 75.5),
+        ("€ 2 100", 2100),
+        ("1.234.567", 1234567),
+        ("950€", 950),
+        ("no price", None),
+        (None, None),
+    ],
+)
+def test_parse_number(text, expected):
+    assert parse_number(text) == expected
+
+
+def test_size_bedrooms_flags():
+    assert parse_size("Piso de 85 m² con 3 hab.") == 85
+    assert parse_size("70m2 útiles") == 70
+    assert parse_bedrooms("Piso de 85 m² con 3 hab.") == 3
+    assert parse_bedrooms("2 dormitoris, 1 bany") == 2
+    assert parse_bedrooms("Bright studio near the beach") == 0
+    assert parse_furnished("Se alquila sin amueblar") is False
+    assert parse_furnished("Piso amueblado y con ascensor") is True
+    assert parse_elevator("Piso amueblado y con ascensor") is True
+    assert parse_elevator("4ª planta sin ascensor") is False
+    assert parse_elevator("bonito piso") is None
+
+
+def test_areas():
+    assert canonical_area("gracia") == ("district", "Gràcia")
+    assert canonical_area("Poblenou") == ("barri", "El Poblenou")
+    assert canonical_area("Sant Antoni") == ("barri", "Sant Antoni")
+    assert district_of("Vila de Gràcia") == "Gràcia"
+    assert district_of("El Born") == "Ciutat Vella"
+
+    # district term matches a listing that only knows its barri
+    assert area_matches("Eixample", neighborhood="Sant Antoni", district=None, address=None)
+    # barri term matches by canonical name and by free text in the address
+    assert area_matches("poblenou", neighborhood="El Poblenou", district="Sant Martí", address=None)
+    assert area_matches("Poblenou", neighborhood=None, district=None, address="Carrer de Pujades, Poblenou")
+    assert not area_matches("Gràcia", neighborhood="El Raval", district="Ciutat Vella", address="Carrer de Gràcia?")
+    # unknown terms fall back to substring
+    assert area_matches("Diagonal", neighborhood=None, district=None, address="Avinguda Diagonal 400")

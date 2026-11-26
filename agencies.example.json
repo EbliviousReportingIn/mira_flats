@@ -1,0 +1,28 @@
+{
+  "agencies": [
+    {
+      "name": "example-agency-jsonld",
+      "search_urls": ["https://www.example-agency.es/alquiler/barcelona?page={page}&precio_max={max_price}"],
+      "max_pages": 3,
+      "operation": "rent",
+      "contact_email": "alquileres@example-agency.es",
+      "fetch_details": true,
+      "max_detail_pages": 20
+    },
+    {
+      "name": "example-agency-selectors",
+      "search_urls": ["https://www.another-agency.com/en/rent/barcelona/page-{page}"],
+      "max_pages": 2,
+      "operation": "rent",
+      "selectors": {
+        "card": "article.property-card",
+        "link": "a.property-card__link",
+        "title": ".property-card__title",
+        "price": ".property-card__price",
+        "address": ".property-card__location",
+        "features": ".property-card__features"
+      },
+      "enabled": false
+    }
+  ]
+}
