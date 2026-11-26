@@ -146,3 +146,78 @@ def test_idealista_source():
     assert [l.source_id for l in listings] == ["101"]  # Hospitalet filtered out
     l = listings[0]
     assert l.agency_name == "Finques X" and l.contact_phone == "930000000" and l.elevator is True
+
+
+NEXT_PAGE = """<html><body>
+<a href="/l/carrer-verdi--101">card</a><a href="/l/local--102">card</a>
+<script id="__NEXT_DATA__" type="application/json">{"props": {"pageProps": {"initialProperties": {"data": [
+  {"id": 101, "property_type_id": 9, "situation": "Verdi - Torrent", "price": 1300, "surface": 62,
+   "zone": {"description": "Gràcia"}, "default_image": "img/101.jpg",
+   "texts": [{"description": "<p>Bright <b>flat</b></p>"}],
+   "features": [{"name": "bedrooms", "value": 2}, {"name": "elevator", "value": 0}]},
+  {"id": 102, "property_type_id": 6, "situation": "Local", "price": 900, "surface": 80, "zone": {"description": "Gràcia"},
+   "features": [{"name": "bedrooms", "value": 0}]}
+]}}}}</script></body></html>"""
+
+VUE_PAGE = """<html><body><template><estates-index>
+<estate-card :estate='{"id": 7, "detail_url": "https://shop.test/venta/7.html", "title": "Piso en venta",
+  "price": "350.000 €", "surface": "106 m<sup>2</sup>", "rooms": "4 dorm.", "subtitle": "Barcelona, Sant Andreu"}'></estate-card>
+</estates-index></template></body></html>"""
+
+
+def test_embedded_json_next_data():
+    from mira_flats.sources.agency import EmbeddedJson, extract_embedded_json
+
+    cfg = EmbeddedJson.model_validate({
+        "selector": "script#__NEXT_DATA__",
+        "items_path": "props.pageProps.initialProperties.data",
+        "include": {"property_type_id": [9]},
+        "link_pattern": "--{id}$",
+        "fields": {
+            "id": "id", "title": "situation", "price": "price", "size_m2": "surface",
+            "bedrooms": "features[name=bedrooms].value",
+            "elevator": {"path": "features[name=elevator].value", "true_only": True},
+            "neighborhood": "zone.description", "description": "texts.0.description",
+            "image": {"path": "default_image", "prefix": "https://cdn.test/"},
+        },
+    })
+    [item] = extract_embedded_json(NEXT_PAGE, "https://agency.test/rent", cfg)  # commercial premises excluded
+    assert item["url"] == "https://agency.test/l/carrer-verdi--101"
+    assert (item["price"], item["size_m2"], item["bedrooms"]) == (1300, 62, 2)
+    assert "elevator" not in item  # 0 with true_only means unknown
+    assert item["description"] == "Bright flat"
+    assert item["images"] == ["https://cdn.test/img/101.jpg"]
+
+
+def test_agency_embedded_json_operation_and_404_pagination():
+    hits: list[str] = []
+    pages = {
+        "https://shop.test/robots.txt": (404, ""),
+        "https://shop.test/venta/pag-1": (200, VUE_PAGE),
+        "https://shop.test/venta/pag-2": (404, "not found"),
+        "https://shop.test/alquiler/pag-1": (200, "<html></html>"),
+    }
+    client = PoliteClient("t", min_interval=0, transport=_site_transport(pages, hits))
+    source = AgencySource(
+        AgencyConfig.model_validate({
+            "name": "shop",
+            "search_urls": [
+                {"url": "https://shop.test/alquiler/pag-{page}", "operation": "rent"},
+                {"url": "https://shop.test/venta/pag-{page}", "operation": "sale"},
+            ],
+            "max_pages": 5,
+            "embedded_json": {
+                "selector": "estate-card", "attribute": ":estate",
+                "fields": {"id": "id", "url": "detail_url", "title": "title", "price": "price", "size_m2": "surface",
+                           "bedrooms": "rooms", "neighborhood": {"path": "subtitle", "split": ","}},
+            },
+        }),
+        client,
+    )
+    sales = asyncio.run(source.fetch(SearchQuery(operation="sale")))
+    asyncio.run(client.aclose())
+    assert [(l.price, l.size_m2, l.bedrooms, l.neighborhood, l.operation) for l in sales] == [
+        (350000, 106, 4, "Sant Andreu", "sale")
+    ]
+    assert "https://shop.test/venta/pag-3" not in hits  # stopped at the 404 on page 2
+    assert not any("alquiler" in h for h in hits)  # rent URL not fetched for a sale query

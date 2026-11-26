@@ -18,8 +18,9 @@ viewings, and produces calendar files for each visit.
   default quota is small (roughly 100 requests a month), so keep `IDEALISTA_MAX_PAGES=1` and
   poll sparingly.
 - **Agency websites** are set up in `agencies.json`. The adapter reads schema.org JSON-LD
-  (which many agency CMSs include), or CSS selectors for the listing cards, and can optionally
-  open each detail page to fill in missing fields. It honours `robots.txt` (including
+  (which many agency CMSs include), the JSON a site embeds for its own front end, or CSS
+  selectors for the listing cards, and can optionally open each detail page to fill in missing
+  fields. It honours `robots.txt` (including
   `Crawl-delay`), waits 3 s between requests to the same host by default, backs off on
   429/503, and does not try to get past CAPTCHAs or bot walls. Add only sites whose terms
   allow automated access. Fotocasa and Habitaclia, like Idealista, don't.
@@ -59,14 +60,49 @@ advertisers. So "booking" is a pipeline, and **nothing is sent until you call `/
 python -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]'
 cp .env.example .env                    # add Idealista keys, SMTP settings
-cp agencies.example.json agencies.json  # add the agencies you use
+cp agencies.example.json agencies.json  # ready-made Barcelona agencies (see below)
 ```
 
-To add an agency, open its search results for Barcelona and view the page source. If you see
-`<script type="application/ld+json">` with `Apartment`, `Offer` or `RealEstateListing`
-entries, the first example entry (`search_urls` + `fetch_details`) is enough. If not, fill in
-`selectors` with the CSS selectors for a listing card and its price, address and features. URL
-templates can use `{page}`, `{min_price}`, `{max_price}`, `{min_bedrooms}` and `{min_size}`.
+### Agencies
+
+`agencies.example.json` comes with two Barcelona agencies, tested against their live sites in
+November 2026:
+
+| Agency | Rent | Sale | Notes |
+|---|---|---|---|
+| [ShBarcelona](https://www.shbarcelona.com) | long-term flats (≈10) | flats (≈50) | Commercial premises filtered out. Lift only marked when listed. |
+| [Tecnocasa](https://www.tecnocasa.es) | homes (few) | homes (≈200, 15 pages) | Location is district-level. A sale refresh takes about a minute at 3 s per page. |
+
+Neither publishes an email address for listings, so visit requests go through the listing's
+contact form (*Send manually* in the UI).
+
+Agencies I checked and left out, so you don't have to:
+- **Lucas Fox**: Cloudflare bot challenge.
+- **Engel & Völkers**, **Servihabitat**: `robots.txt` disallows their search pages.
+- **donpiso**, **RE/MAX**, **Solvia**, **Monapart**, **Comprarcasa**: listings load with
+  JavaScript after the page, so the HTML has none to read.
+- **barcelona-home.com**: the site is down.
+- **Housfy**, **Century 21**: not checked yet.
+
+Sites change their markup, so if a source starts returning 0 listings, check its config.
+
+**Adding an agency:** open its Barcelona results page and view the source.
+- `<script type="application/ld+json">` with `Apartment`, `Offer` or `RealEstateListing`
+  entries: `search_urls` (plus `fetch_details` if the cards lack price or size) is enough.
+- Listings embedded as JSON (`<script id="__NEXT_DATA__">`, or a component attribute like
+  `:estate="{…}"`): use `embedded_json`, as in both shipped configs. `selector` finds the
+  element, `attribute` reads JSON from an attribute, `items_path` points at the list, and
+  `fields` maps listing fields (`id`, `url`, `title`, `address`, `price`, `size_m2`,
+  `bedrooms`, `bathrooms`, `neighborhood`, `district`, `elevator`, `furnished`,
+  `description`, `image`) to paths such as `zone.description`, `images.0.url` or
+  `features[name=bedrooms].value`. Use `link_pattern` when the JSON has no URL, and `include`
+  to keep only certain property types.
+- Neither: fill in `selectors` with CSS selectors for a listing card and its price, address
+  and features.
+
+Each `search_urls` entry is a URL or `{"url": …, "operation": "rent" | "sale"}`. URLs can use
+`{page}`, `{min_price}`, `{max_price}`, `{min_bedrooms}` and `{min_size}`. Pagination stops at
+an empty page, a 404, or a page that repeats the previous one.
 
 ## Web UI
 

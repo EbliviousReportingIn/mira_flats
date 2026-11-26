@@ -1,9 +1,11 @@
 """Configurable adapter for real-estate agency websites.
 
-Each agency is described in agencies.json. Extraction strategies, in order:
+Each agency is described in agencies.json. Extraction strategies:
   1. schema.org JSON-LD embedded in the page (many agency CMSs emit it)
-  2. CSS selectors for listing cards on the results page (`selectors`)
-  3. optionally, the detail page of each listing (`fetch_details`): JSON-LD,
+  2. JSON the site embeds for its own front end (`embedded_json`), e.g. Next.js'
+     __NEXT_DATA__ script or a Vue component's props attribute
+  3. CSS selectors for listing cards on the results page (`selectors`)
+  4. optionally, the detail page of each listing (`fetch_details`): JSON-LD,
      OpenGraph tags and free-text parsing of the description
 
 Only add agencies whose terms allow automated access; the client honours robots.txt.
@@ -13,9 +15,11 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Any
 from urllib.parse import urljoin
 
+import httpx
 from bs4 import BeautifulSoup
 from pydantic import BaseModel, Field
 
@@ -40,17 +44,50 @@ class CardSelectors(BaseModel):
     features: str | None = Field(None, description="Text blob parsed for m², rooms, lift, furnished")
 
 
+class FieldSpec(BaseModel):
+    path: str | list[str] = Field(..., description="Path(s) into the item; the first non-empty one wins")
+    split: str | None = Field(None, description="Split the value on this separator…")
+    index: int = Field(-1, description="…and keep this part (default: the last)")
+    true_only: bool = Field(False, description="For flags: a falsy value means 'unknown', not 'no'")
+    prefix: str | None = Field(None, description="Prepended to the value (e.g. a CDN base for images)")
+
+
+class EmbeddedJson(BaseModel):
+    """Listings embedded as JSON in the page.
+
+    Paths are dotted: `zone.description`, `images.0.url`, and
+    `features[name=bedrooms].value` picks the list entry whose `name` is `bedrooms`.
+    """
+
+    selector: str = Field(..., description="CSS selector for the element(s) holding JSON")
+    attribute: str | None = Field(None, description="Read JSON from this attribute instead of the element text")
+    items_path: str | None = Field(None, description="Path to the list of listings; omit when each element is one listing")
+    fields: dict[str, str | list[str] | FieldSpec] = Field(
+        ..., description="Listing field (id, url, title, price, size_m2, bedrooms, …, image) -> path"
+    )
+    link_pattern: str | None = Field(
+        None, description="Regex with {id}: take the detail URL from the page link that matches, when the JSON has none"
+    )
+    include: dict[str, list[Any]] = Field(default_factory=dict, description="Keep only items whose path value is listed")
+
+
+class SearchUrl(BaseModel):
+    url: str
+    operation: Operation | None = None
+
+
 class AgencyConfig(BaseModel):
     name: str
-    search_urls: list[str] = Field(
+    search_urls: list[str | SearchUrl] = Field(
         ...,
-        description="Result-page URLs. Placeholders: {page} {min_price} {max_price} {min_bedrooms} {min_size}",
+        description="Result-page URLs (or {url, operation}). Placeholders: {page} {min_price} {max_price} {min_bedrooms} {min_size}",
     )
-    operation: Operation = "rent"
+    operation: Operation = Field("rent", description="Default operation for search_urls given as plain strings")
     max_pages: int = 1
     contact_email: str | None = None
     contact_phone: str | None = None
     selectors: CardSelectors | None = None
+    embedded_json: EmbeddedJson | None = None
     fetch_details: bool = False
     max_detail_pages: int = 20
     enabled: bool = True
@@ -240,6 +277,100 @@ def extract_cards(html: str, base_url: str, sel: CardSelectors) -> list[dict]:
     return results
 
 
+_PATH_FILTER = re.compile(r"^(?P<key>[^\[]+)\[(?P<fk>[^=\]]+)=(?P<fv>[^\]]*)\]$")
+
+
+def get_path(data: Any, path: str) -> Any:
+    cur = data
+    for part in path.split("."):
+        if cur is None:
+            return None
+        m = _PATH_FILTER.match(part)
+        if m:
+            seq = cur.get(m["key"]) if isinstance(cur, dict) else None
+            cur = next((x for x in seq or [] if isinstance(x, dict) and str(x.get(m["fk"])) == m["fv"]), None)
+        elif isinstance(cur, list):
+            cur = cur[int(part)] if part.lstrip("-").isdigit() and -len(cur) <= int(part) < len(cur) else None
+        elif isinstance(cur, dict):
+            cur = cur.get(part)
+        else:
+            return None
+    return cur
+
+
+def _strip_html(value: str) -> str:
+    return BeautifulSoup(value, "html.parser").get_text(" ", strip=True) if "<" in value else value.strip()
+
+
+_NUMERIC = {"price", "size_m2", "bedrooms", "bathrooms", "lat", "lon"}
+_FLAGS = {"elevator", "furnished"}
+
+
+def _field_value(item: Any, name: str, spec: str | list[str] | FieldSpec) -> Any:
+    if not isinstance(spec, FieldSpec):
+        spec = FieldSpec(path=spec)
+    value = None
+    for path in [spec.path] if isinstance(spec.path, str) else spec.path:
+        value = get_path(item, path)
+        if value not in (None, "", []):
+            break
+    if value in (None, "", []):
+        return None
+    if isinstance(value, str):
+        value = _strip_html(value)
+        if spec.split:
+            parts = [p.strip() for p in value.split(spec.split)]
+            value = parts[spec.index] if -len(parts) <= spec.index < len(parts) else None
+    if name in _NUMERIC:
+        number = parse_number(value) if not isinstance(value, bool) else None
+        if number is None:
+            return None
+        return int(number) if name in ("bedrooms", "bathrooms") else number
+    if name in _FLAGS:
+        if isinstance(value, str):
+            truthy = value.lower() not in ("0", "false", "no", "")
+        else:
+            truthy = bool(value)
+        return True if truthy else (None if spec.true_only else False)
+    value = str(value)
+    return f"{spec.prefix}{value}" if spec.prefix and not value.startswith(("http://", "https://")) else value
+
+
+def extract_embedded_json(html: str, base_url: str, cfg: EmbeddedJson) -> list[dict]:
+    soup = BeautifulSoup(html, "html.parser")
+    for template in soup.find_all("template"):
+        template.unwrap()  # Vue/Alpine sites put their data components inside <template>, which CSS selection skips
+    hrefs = [a["href"] for a in soup.find_all("a", href=True)]
+    results = []
+    for el in soup.select(cfg.selector):
+        raw = el.get(cfg.attribute) if cfg.attribute else el.string or el.get_text()
+        try:
+            data = json.loads(raw or "")
+        except json.JSONDecodeError:
+            log.warning("embedded JSON in %s (%s) is not valid JSON", base_url, cfg.selector)
+            continue
+        items = get_path(data, cfg.items_path) if cfg.items_path else data
+        for item in items if isinstance(items, list) else [items]:
+            if not isinstance(item, dict):
+                continue
+            if any(get_path(item, path) not in allowed for path, allowed in cfg.include.items()):
+                continue
+            fields = {name: _field_value(item, name, spec) for name, spec in cfg.fields.items()}
+            item_id = fields.pop("id", None)
+            image = fields.pop("image", None)
+            if image:
+                fields["images"] = [urljoin(base_url, image)]
+            if not fields.get("url") and cfg.link_pattern and item_id is not None:
+                pattern = re.compile(cfg.link_pattern.replace("{id}", re.escape(str(item_id))))
+                fields["url"] = next((h for h in hrefs if pattern.search(h)), None)
+            if not fields.get("url"):
+                continue
+            fields["url"] = urljoin(base_url, fields["url"])
+            enrich_from_text(fields, fields.get("title"))
+            results.append({k: v for k, v in fields.items() if v is not None})
+    return results
+
+
 def extract_detail(html: str, url: str) -> dict:
     """Best-effort extraction from a listing detail page."""
     fields: dict[str, Any] = {}
@@ -280,40 +411,58 @@ class AgencySource:
     async def aclose(self) -> None:  # the shared client is closed by the service
         pass
 
-    def search_page_urls(self, query: SearchQuery) -> list[str]:
-        urls = []
+    def search_page_urls(self, query: SearchQuery) -> list[list[str]]:
+        """Result-page URLs for the query's operation, one list (page 1, 2, …) per search URL."""
+        groups = []
         values = _BlankDict(
             min_price=_fmt(query.min_price),
             max_price=_fmt(query.max_price),
             min_bedrooms=_fmt(query.min_bedrooms),
             min_size=_fmt(query.min_size),
         )
-        for template in self.config.search_urls:
+        for entry in self.config.search_urls:
+            template, operation = (entry, None) if isinstance(entry, str) else (entry.url, entry.operation)
+            if (operation or self.config.operation) != query.operation:
+                continue
             pages = self.config.max_pages if "{page}" in template else 1
+            urls = []
             for page in range(1, pages + 1):
                 values["page"] = str(page)
                 urls.append(template.format_map(values))
-        return urls
+            groups.append(urls)
+        return groups
+
+    def extract_page(self, html: str, page_url: str) -> list[dict]:
+        found = extract_jsonld(html, page_url)
+        if self.config.embedded_json:
+            found += extract_embedded_json(html, page_url, self.config.embedded_json)
+        if self.config.selectors:
+            found += extract_cards(html, page_url, self.config.selectors)
+        return found
 
     async def fetch(self, query: SearchQuery) -> list[Listing]:
-        if query.operation != self.config.operation:
-            return []
         by_url: dict[str, dict] = {}
-        for page_url in self.search_page_urls(query):
-            try:
-                html = await self.client.get_text(page_url)
-            except BlockedByRobots:
-                log.warning("[%s] robots.txt disallows %s; skipping", self.name, page_url)
-                continue
-            found = extract_jsonld(html, page_url)
-            if self.config.selectors:
-                found += extract_cards(html, page_url, self.config.selectors)
-            if not found:
-                break  # empty page: stop paginating
-            for fields in found:
-                if fields.get("url"):
-                    key = canonical_url(fields["url"])
-                    _merge(by_url.setdefault(key, {}), fields)
+        for pages in self.search_page_urls(query):
+            seen_on_previous_page: set[str] = set()
+            for page_number, page_url in enumerate(pages, start=1):
+                try:
+                    html = await self.client.get_text(page_url)
+                except BlockedByRobots:
+                    log.warning("[%s] robots.txt disallows %s; skipping", self.name, page_url)
+                    break
+                except httpx.HTTPStatusError as exc:
+                    if page_number > 1 and exc.response.status_code == 404:
+                        break  # ran past the last page
+                    raise
+                keys = set()
+                for fields in self.extract_page(html, page_url):
+                    if fields.get("url"):
+                        key = canonical_url(fields["url"])
+                        keys.add(key)
+                        _merge(by_url.setdefault(key, {}), fields)
+                if not keys or keys == seen_on_previous_page:
+                    break  # empty page, or the site ignores the page number
+                seen_on_previous_page = keys
 
         if self.config.fetch_details:
             incomplete = [k for k, f in by_url.items() if f.get("price") is None or f.get("size_m2") is None]
@@ -335,13 +484,14 @@ class AgencySource:
                     source_id=id_from_url(key),
                     url=f["url"],
                     title=f.get("title") or "",
-                    operation=self.config.operation,
+                    operation=query.operation,
                     price=f.get("price"),
                     size_m2=f.get("size_m2"),
                     bedrooms=f.get("bedrooms"),
                     bathrooms=f.get("bathrooms"),
                     address=f.get("address"),
                     neighborhood=f.get("neighborhood"),
+                    district=f.get("district"),
                     municipality=f.get("municipality"),
                     lat=f.get("lat"),
                     lon=f.get("lon"),

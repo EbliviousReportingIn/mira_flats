@@ -1,28 +1,54 @@
 {
   "agencies": [
     {
-      "name": "example-agency-jsonld",
-      "search_urls": ["https://www.example-agency.es/alquiler/barcelona?page={page}&precio_max={max_price}"],
-      "max_pages": 3,
-      "operation": "rent",
-      "contact_email": "alquileres@example-agency.es",
-      "fetch_details": true,
-      "max_detail_pages": 20
+      "name": "ShBarcelona",
+      "search_urls": [
+        {"url": "https://www.shbarcelona.com/apartments-for-rent/long-term/barcelona?page={page}", "operation": "rent"},
+        {"url": "https://www.shbarcelona.com/flats-for-sale/barcelona?page={page}", "operation": "sale"}
+      ],
+      "max_pages": 4,
+      "embedded_json": {
+        "selector": "script#__NEXT_DATA__",
+        "items_path": "props.pageProps.initialProperties.data",
+        "include": {"property_type_id": [5, 9]},
+        "link_pattern": "/[lv]/[^\"]*--{id}$",
+        "fields": {
+          "id": "id",
+          "title": "situation",
+          "address": "situation",
+          "price": "price",
+          "size_m2": "surface",
+          "bedrooms": "favourite_characteristics[description=bedrooms].value",
+          "bathrooms": "favourite_characteristics[description=bathrooms].value",
+          "elevator": {"path": "favourite_characteristics[description=elevator].value", "true_only": true},
+          "neighborhood": "zone.description",
+          "description": "texts.0.description",
+          "image": {"path": "default_image", "prefix": "https://gh.serveishabitatge.com/"}
+        }
+      }
     },
     {
-      "name": "example-agency-selectors",
-      "search_urls": ["https://www.another-agency.com/en/rent/barcelona/page-{page}"],
-      "max_pages": 2,
-      "operation": "rent",
-      "selectors": {
-        "card": "article.property-card",
-        "link": "a.property-card__link",
-        "title": ".property-card__title",
-        "price": ".property-card__price",
-        "address": ".property-card__location",
-        "features": ".property-card__features"
-      },
-      "enabled": false
+      "name": "Tecnocasa",
+      "search_urls": [
+        {"url": "https://www.tecnocasa.es/alquiler/vivienda/cataluna/barcelona/barcelona.html/pag-{page}", "operation": "rent"},
+        {"url": "https://www.tecnocasa.es/venta/vivienda/cataluna/barcelona/barcelona.html/pag-{page}", "operation": "sale"}
+      ],
+      "max_pages": 15,
+      "embedded_json": {
+        "selector": "estate-card",
+        "attribute": ":estate",
+        "fields": {
+          "id": "id",
+          "url": "detail_url",
+          "title": "title",
+          "price": "price",
+          "size_m2": "surface",
+          "bedrooms": "rooms",
+          "bathrooms": "bathrooms",
+          "neighborhood": {"path": "subtitle", "split": ","},
+          "image": "images.0.url.card"
+        }
+      }
     }
   ]
 }
