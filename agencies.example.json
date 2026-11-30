@@ -3,14 +3,25 @@
     {
       "name": "ShBarcelona",
       "search_urls": [
-        {"url": "https://www.shbarcelona.com/apartments-for-rent/long-term/barcelona?page={page}", "operation": "rent"},
-        {"url": "https://www.shbarcelona.com/flats-for-sale/barcelona?page={page}", "operation": "sale"}
+        {
+          "url": "https://www.shbarcelona.com/apartments-for-rent/long-term/barcelona?page={page}",
+          "operation": "rent"
+        },
+        {
+          "url": "https://www.shbarcelona.com/flats-for-sale/barcelona?page={page}",
+          "operation": "sale"
+        }
       ],
       "max_pages": 4,
       "embedded_json": {
         "selector": "script#__NEXT_DATA__",
         "items_path": "props.pageProps.initialProperties.data",
-        "include": {"property_type_id": [5, 9]},
+        "include": {
+          "property_type_id": [
+            5,
+            9
+          ]
+        },
         "link_pattern": "/[lv]/[^\"]*--{id}$",
         "fields": {
           "id": "id",
@@ -20,18 +31,30 @@
           "size_m2": "surface",
           "bedrooms": "favourite_characteristics[description=bedrooms].value",
           "bathrooms": "favourite_characteristics[description=bathrooms].value",
-          "elevator": {"path": "favourite_characteristics[description=elevator].value", "true_only": true},
+          "elevator": {
+            "path": "favourite_characteristics[description=elevator].value",
+            "true_only": true
+          },
           "neighborhood": "zone.description",
           "description": "texts.0.description",
-          "image": {"path": "default_image", "prefix": "https://gh.serveishabitatge.com/"}
+          "image": {
+            "path": "default_image",
+            "prefix": "https://gh.serveishabitatge.com/"
+          }
         }
       }
     },
     {
       "name": "Tecnocasa",
       "search_urls": [
-        {"url": "https://www.tecnocasa.es/alquiler/vivienda/cataluna/barcelona/barcelona.html/pag-{page}", "operation": "rent"},
-        {"url": "https://www.tecnocasa.es/venta/vivienda/cataluna/barcelona/barcelona.html/pag-{page}", "operation": "sale"}
+        {
+          "url": "https://www.tecnocasa.es/alquiler/vivienda/cataluna/barcelona/barcelona.html/pag-{page}",
+          "operation": "rent"
+        },
+        {
+          "url": "https://www.tecnocasa.es/venta/vivienda/cataluna/barcelona/barcelona.html/pag-{page}",
+          "operation": "sale"
+        }
       ],
       "max_pages": 15,
       "embedded_json": {
@@ -45,9 +68,139 @@
           "size_m2": "surface",
           "bedrooms": "rooms",
           "bathrooms": "bathrooms",
-          "neighborhood": {"path": "subtitle", "split": ","},
+          "neighborhood": {
+            "path": "subtitle",
+            "split": ","
+          },
           "image": "images.0.url.card"
         }
+      }
+    },
+    {
+      "name": "Bcn Advisors",
+      "search_urls": [
+        {
+          "url": "https://www.bcn-advisors.com/alquiler-viviendas/barcelona/page/{page}",
+          "operation": "rent"
+        },
+        {
+          "url": "https://www.bcn-advisors.com/venta-viviendas/barcelona/page/{page}",
+          "operation": "sale"
+        }
+      ],
+      "max_pages": 14,
+      "selectors": {
+        "card": "a.card-propiedad",
+        "title": "div.title h3",
+        "price": "div.precio",
+        "neighborhood": "div.categorias",
+        "features": "div.caracteristica",
+        "image": ".swiper-slide--cta"
+      }
+    },
+    {
+      "name": "Coldwell Banker",
+      "search_urls": [
+        {
+          "url": "https://www.coldwellbanker.es/pisos-en-alquiler-en-barcelona?p={page}",
+          "operation": "rent"
+        },
+        {
+          "url": "https://www.coldwellbanker.es/pisos-en-venta-en-barcelona?p={page}",
+          "operation": "sale"
+        }
+      ],
+      "max_pages": 10,
+      "require_text": {
+        "neighborhood": "Barcelona"
+      },
+      "selectors": {
+        "card": "div.searchEngine__results div.propertyBlock",
+        "price": ".property_block_price",
+        "title": "h3.propertyBlock__title",
+        "size": ".propertyBlock__surface .propertyBlock__value",
+        "bedrooms": ".propertyBlock__bedrooms .propertyBlock__value",
+        "bathrooms": ".propertyBlock__bathrooms .propertyBlock__value",
+        "neighborhood": ".propertyBlock__location"
+      }
+    },
+    {
+      "name": "aProperties",
+      "search_urls": [
+        {
+          "url": "https://www.aproperties.es/pisos-alquiler-barcelona?p={page}",
+          "operation": "rent"
+        },
+        {
+          "url": "https://www.aproperties.es/pisos-venta-barcelona?p={page}",
+          "operation": "sale"
+        }
+      ],
+      "max_pages": 20,
+      "require_text": {
+        "neighborhood": "Barcelona"
+      },
+      "selectors": {
+        "card": "ul.properties-list a:has(.propertyBlock__price)",
+        "price": ".propertyBlock__price",
+        "title": "h3.propertyBlock__title",
+        "size": ".propertyBlock__surface .propertyBlock__value",
+        "bedrooms": ".propertyBlock__bedrooms .propertyBlock__value",
+        "bathrooms": ".propertyBlock__bathrooms .propertyBlock__value",
+        "neighborhood": ".propertyBlock__location"
+      }
+    },
+    {
+      "name": "Housfy",
+      "search_urls": [
+        {
+          "url": "https://housfy.com/alquiler-inmuebles/barcelona/barcelona?page={page}",
+          "operation": "rent"
+        },
+        {
+          "url": "https://housfy.com/venta-pisos/barcelona/barcelona?page={page}",
+          "operation": "sale"
+        }
+      ],
+      "max_pages": 5,
+      "selectors": {
+        "card": "div.portal-listing-results div.property-card",
+        "price": "span.price",
+        "title": "p.text-ellipsis",
+        "neighborhood": "p.text-ellipsis"
+      }
+    },
+    {
+      "name": "iad",
+      "search_urls": [
+        {
+          "url": "https://www.iadespana.es/anuncios/barcelona_08/alquiler/piso?page={page}",
+          "operation": "rent"
+        },
+        {
+          "url": "https://www.iadespana.es/anuncios/barcelona_08/venta/piso?page={page}",
+          "operation": "sale"
+        }
+      ],
+      "max_pages": 10,
+      "selectors": {
+        "card": "article:has(a[href^='/anuncio/'])",
+        "link": "a[href^='/anuncio/']"
+      }
+    },
+    {
+      "name": "Loca Barcelona",
+      "search_urls": [
+        {
+          "url": "https://www.locabarcelona.com/en/property-status/long-term-rental/",
+          "operation": "rent"
+        }
+      ],
+      "selectors": {
+        "card": "article.rh_list_card",
+        "price": "p.price",
+        "neighborhood": "h3.rh_list_card__city",
+        "features": "span.figure"
       }
     }
   ]

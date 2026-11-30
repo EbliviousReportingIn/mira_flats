@@ -23,6 +23,7 @@ import httpx
 from bs4 import BeautifulSoup
 from pydantic import BaseModel, Field
 
+from ..areas import norm
 from ..http import BlockedByRobots, PoliteClient
 from ..models import Listing, Operation, SearchQuery
 from ..parsing import enrich_from_text, parse_bedrooms, parse_number, parse_size
@@ -34,14 +35,17 @@ log = logging.getLogger(__name__)
 class CardSelectors(BaseModel):
     card: str = Field(..., description="Selector matching one listing card")
     link: str = "a[href]"
-    title: str | None = None
-    price: str | None = None
+    title: str | None = Field(None, description="Default: the card's first heading, else the link text")
+    price: str | None = Field(None, description="Default: the first euro amount in the card text")
     size: str | None = None
     bedrooms: str | None = None
+    bathrooms: str | None = None
     address: str | None = None
-    neighborhood: str | None = None
-    image: str | None = "img"
-    features: str | None = Field(None, description="Text blob parsed for m², rooms, lift, furnished")
+    neighborhood: str | None = Field(None, description="Location text; a district or barri is found inside it")
+    image: str | None = Field("img", description="Element whose src, data-src or data-bg is the photo")
+    features: str | None = Field(
+        None, description="Elements whose text is parsed for m², rooms, lift, furnished (all matches). Default: the whole card"
+    )
 
 
 class FieldSpec(BaseModel):
@@ -88,9 +92,17 @@ class AgencyConfig(BaseModel):
     contact_phone: str | None = None
     selectors: CardSelectors | None = None
     embedded_json: EmbeddedJson | None = None
+    require_text: dict[str, str] = Field(
+        default_factory=dict,
+        description="Keep only listings whose field contains this text, e.g. {\"neighborhood\": \"Barcelona\"} "
+        "to drop the nearby-towns suggestions some sites mix into results",
+    )
     fetch_details: bool = False
     max_detail_pages: int = 20
     enabled: bool = True
+
+
+MAX_MONTHLY_RENT = 100_000
 
 
 class _BlankDict(dict):
@@ -246,6 +258,15 @@ def _text(card, selector: str | None) -> str | None:
     return el.get_text(" ", strip=True) if el else None
 
 
+_EURO_AMOUNT = re.compile(r"(\d[\d.,\s\u00a0]*)\s?€|€\s?(\d[\d.,\s\u00a0]*)")
+
+
+def _count(card, selector: str | None) -> int | None:
+    text = _text(card, selector)
+    n = parse_number(text) if text else None
+    return int(n) if n is not None else None
+
+
 def extract_cards(html: str, base_url: str, sel: CardSelectors) -> list[dict]:
     soup = BeautifulSoup(html, "html.parser")
     results = []
@@ -253,26 +274,36 @@ def extract_cards(html: str, base_url: str, sel: CardSelectors) -> list[dict]:
         link = card if card.name == "a" and card.get("href") else card.select_one(sel.link)
         if link is None or not link.get("href"):
             continue
-        title = _text(card, sel.title) or link.get_text(" ", strip=True)
-        features = _text(card, sel.features)
+        card_text = card.get_text(" ", strip=True)
+        heading = card.find(["h2", "h3", "h4"])
+        title = _text(card, sel.title) or (heading.get_text(" ", strip=True) if heading else "") or link.get_text(" ", strip=True)
+        if sel.features:
+            features = " | ".join(el.get_text(" ", strip=True) for el in card.select(sel.features))
+        else:
+            features = card_text
+        if sel.price:
+            price = parse_number(_text(card, sel.price))
+        else:
+            m = _EURO_AMOUNT.search(card_text)
+            price = parse_number(m.group(1) or m.group(2)) if m else None
         fields: dict[str, Any] = {
             "url": urljoin(base_url, link["href"]),
             "title": title,
-            "price": parse_number(_text(card, sel.price)),
+            "price": price,
             "size_m2": parse_size(_text(card, sel.size) or "") or parse_number(_text(card, sel.size)),
-            "bedrooms": parse_bedrooms(_text(card, sel.bedrooms) or ""),
+            "bedrooms": parse_bedrooms(_text(card, sel.bedrooms) or "") if sel.bedrooms else None,
+            "bathrooms": _count(card, sel.bathrooms),
             "address": _text(card, sel.address),
             "neighborhood": _text(card, sel.neighborhood),
         }
         if sel.bedrooms and fields["bedrooms"] is None:
-            n = parse_number(_text(card, sel.bedrooms))
-            fields["bedrooms"] = int(n) if n is not None else None
+            fields["bedrooms"] = _count(card, sel.bedrooms)
         if sel.image:
             img = card.select_one(sel.image)
-            src = img and (img.get("src") or img.get("data-src"))
-            if src:
+            src = img and (img.get("src") or img.get("data-src") or img.get("data-bg"))
+            if src and not src.startswith("data:"):
                 fields["images"] = [urljoin(base_url, src)]
-        enrich_from_text(fields, " ".join(x for x in (features, title) if x))
+        enrich_from_text(fields, " | ".join(x for x in (features, title) if x))
         results.append(fields)
     return results
 
@@ -478,6 +509,12 @@ class AgencySource:
 
         listings = []
         for key, f in by_url.items():
+            if f.get("price") is None and f.get("size_m2") is None and f.get("bedrooms") is None:
+                continue  # not a listing (e.g. the agency's own schema.org record) or nothing usable
+            if query.operation == "rent" and (f.get("price") or 0) > MAX_MONTHLY_RENT:
+                continue  # a sale price that ended up in the rental results
+            if any(norm(needle) not in norm(str(f.get(field) or "")) for field, needle in self.config.require_text.items()):
+                continue
             listings.append(
                 Listing(
                     source=self.name,

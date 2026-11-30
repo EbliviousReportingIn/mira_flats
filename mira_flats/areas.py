@@ -71,6 +71,20 @@ ALIASES: dict[str, str] = {
     "horta guinardo": "Horta-Guinardó",
     "clot": "El Clot",
     "raval": "El Raval",
+    "la dreta": "La Dreta de l'Eixample",
+    "antiga esquerra": "L'Antiga Esquerra de l'Eixample",
+    "nova esquerra": "La Nova Esquerra de l'Eixample",
+    "esquerra de l eixample": "Eixample",
+    "barceloneta": "La Barceloneta",
+    "maternitat": "La Maternitat i Sant Ramon",
+    "pedralbes": "Pedralbes",
+    "tres torres": "Les Tres Torres",
+    "turo park": "Sant Gervasi-Galvany",
+    "diagonal mar": "Diagonal Mar i el Front Marítim del Poblenou",
+    "vallcarca": "Vallcarca i els Penitents",
+    "putget": "El Putxet i el Farró",
+    "vallvidrera": "Vallvidrera, el Tibidabo i les Planes",
+    "tibidabo": "Vallvidrera, el Tibidabo i les Planes",
 }
 
 
@@ -108,11 +122,42 @@ def canonical_area(name: str) -> tuple[str, str] | None:
     return None
 
 
+_ALL_NAMES = sorted(
+    [(norm(a), t) for a, t in ALIASES.items()]
+    + [(norm(d), d) for d in DISTRICTS]
+    + [(norm(b), b) for bs in DISTRICTS.values() for b in bs]
+    + [(_strip_article(norm(b)), b) for bs in DISTRICTS.values() for b in bs],
+    key=lambda x: -len(x[0]),
+)
+
+
+def find_area(text: str | None) -> tuple[str, str] | None:
+    """Find a district or barri inside listing location text, e.g. "Pisos en venta en La Dreta",
+    "Sarrià, Barcelona ciudad" or "Gran Via de Carles III, La Maternitat i Sant Ramon, Barcelona".
+
+    Comma-separated parts are tried from the end (the most specific place usually comes just
+    before the city), exact names first, then names contained in a part.
+    """
+    if not text:
+        return None
+    parts = [p for p in reversed(text.split(",")) if norm(p) not in ("", "barcelona", "barcelona ciudad", "barcelona capital")]
+    for part in parts:
+        found = canonical_area(part)
+        if found:
+            return found
+    for part in parts:
+        padded = f" {norm(part)} "
+        for name, target in _ALL_NAMES:
+            if len(name) >= 4 and f" {name} " in padded:
+                return canonical_area(target)
+    return None
+
+
 def district_of(name: str | None) -> str | None:
-    """Map a district or barri name (any spelling) to its district."""
+    """Map a district or barri name (any spelling, or location text containing one) to its district."""
     if not name:
         return None
-    found = canonical_area(name)
+    found = find_area(name)
     if found is None:
         return None
     kind, canonical = found
@@ -125,7 +170,7 @@ def area_matches(term: str, *, neighborhood: str | None, district: str | None, a
     if found:
         kind, canonical = found
         listing_district = district_of(district) or district_of(neighborhood)
-        listing_barri = canonical_area(neighborhood or "")
+        listing_barri = find_area(neighborhood)
         if kind == "district" and listing_district:
             return listing_district == canonical
         if kind == "barri" and listing_barri and listing_barri[0] == "barri":
