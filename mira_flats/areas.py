@@ -85,6 +85,14 @@ ALIASES: dict[str, str] = {
     "putget": "El Putxet i el Farró",
     "vallvidrera": "Vallvidrera, el Tibidabo i les Planes",
     "tibidabo": "Vallvidrera, el Tibidabo i les Planes",
+    "borne": "Sant Pere, Santa Caterina i la Ribera",
+    "el borne": "Sant Pere, Santa Caterina i la Ribera",
+    "santa caterina": "Sant Pere, Santa Caterina i la Ribera",
+    "sant pere i santa caterina": "Sant Pere, Santa Caterina i la Ribera",
+    "sant gervasi": "Sarrià-Sant Gervasi",
+    "st gervasi": "Sarrià-Sant Gervasi",
+    "vilapicina": "Vilapicina i la Torre Llobeta",
+    "la marina del port": "La Marina de Port",
 }
 
 

@@ -57,3 +57,15 @@ def test_areas():
     assert not area_matches("Gràcia", neighborhood="El Raval", district="Ciutat Vella", address="Carrer de Gràcia?")
     # unknown terms fall back to substring
     assert area_matches("Diagonal", neighborhood=None, district=None, address="Avinguda Diagonal 400")
+
+
+def test_find_area_in_location_text():
+    from mira_flats.areas import find_area
+
+    assert find_area("Pisos en venta en La Dreta") == ("barri", "La Dreta de l'Eixample")
+    assert find_area("Sarrià, Barcelona ciudad") == ("barri", "Sarrià")
+    assert find_area("Gran Via de Carles III, La Maternitat i Sant Ramon, Barcelona") == ("barri", "La Maternitat i Sant Ramon")
+    assert find_area("Clot . Carrer de Besalú") == ("barri", "El Clot")
+    assert district_of("El Borne ·") == "Ciutat Vella"
+    assert find_area("Gavà Mar, Gavà") is None
+    assert find_area("Barcelona") is None

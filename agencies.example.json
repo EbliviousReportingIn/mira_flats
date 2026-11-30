@@ -22,7 +22,7 @@
             9
           ]
         },
-        "link_pattern": "/[lv]/[^\"]*--{id}$",
+        "link_pattern": "-{id}$",
         "fields": {
           "id": "id",
           "title": "situation",
@@ -201,6 +201,103 @@
         "price": "p.price",
         "neighborhood": "h3.rh_list_card__city",
         "features": "span.figure"
+      }
+    },
+    {
+      "name": "aTemporal",
+      "search_urls": [
+        {
+          "url": "https://www.atemporalbarcelona.es/alquiler-por-meses-barcelona?p={page}",
+          "operation": "rent"
+        }
+      ],
+      "max_pages": 6,
+      "require_text": {
+        "neighborhood": "Barcelona"
+      },
+      "selectors": {
+        "card": "div.propertyBlock",
+        "price": ".propertyBlock__price",
+        "title": "h3.propertyBlock__title",
+        "size": ".propertyBlock__surface .propertyBlock__value",
+        "bedrooms": ".propertyBlock__bedrooms .propertyBlock__value",
+        "bathrooms": ".propertyBlock__bathrooms .propertyBlock__value",
+        "neighborhood": ".propertyBlock__location"
+      }
+    },
+    {
+      "name": "Serviguest",
+      "search_urls": [
+        {
+          "url": "https://serviguest.com/propiedades/page/{page}/",
+          "operation": "rent"
+        }
+      ],
+      "max_pages": 4,
+      "selectors": {
+        "card": "div.e-loop-item",
+        "link": "a[href*='/inmuebles/']",
+        "neighborhood": "span.elementor-heading-title:-soup-contains('·')",
+        "title": "p.elementor-heading-title"
+      }
+    },
+    {
+      "name": "Max Ricart",
+      "search_urls": [
+        {
+          "url": "https://www.maxricart.com/propiedades-de-lujo-en-barcelona/zona-alta/{page}",
+          "operation": "rent",
+          "require_text": {
+            "url": "/propiedades/alquiler/"
+          }
+        },
+        {
+          "url": "https://www.maxricart.com/propiedades-de-lujo-en-barcelona/zona-alta/{page}",
+          "operation": "sale",
+          "require_text": {
+            "url": "/propiedades/venta/"
+          }
+        },
+        {
+          "url": "https://www.maxricart.com/propiedades-de-lujo-en-barcelona/centro-ciudad/{page}",
+          "operation": "rent",
+          "require_text": {
+            "url": "/propiedades/alquiler/"
+          }
+        },
+        {
+          "url": "https://www.maxricart.com/propiedades-de-lujo-en-barcelona/centro-ciudad/{page}",
+          "operation": "sale",
+          "require_text": {
+            "url": "/propiedades/venta/"
+          }
+        }
+      ],
+      "max_pages": 6,
+      "selectors": {
+        "card": "div.list > a",
+        "title": "h2.title",
+        "price": "div.price",
+        "features": "div.features",
+        "neighborhood": "h2.title",
+        "image": "div.img"
+      }
+    },
+    {
+      "name": "Larsson Estate",
+      "search_urls": [
+        {
+          "url": "https://www.larssonestate.com/properties/barcelona/",
+          "operation": "sale"
+        }
+      ],
+      "require_text": {
+        "address": "Barcelona"
+      },
+      "selectors": {
+        "card": "div.item-wrap",
+        "address": "span.location",
+        "neighborhood": "span.locality"
       }
     }
   ]

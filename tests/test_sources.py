@@ -221,3 +221,75 @@ def test_agency_embedded_json_operation_and_404_pagination():
     ]
     assert "https://shop.test/venta/pag-3" not in hits  # stopped at the 404 on page 2
     assert not any("alquiler" in h for h in hits)  # rent URL not fetched for a sale query
+
+
+CARDS_V2 = """<html><body>
+<div class="results">
+  <div class="card"><a href="/p/1"><h3>Piso con terraza</h3></a>
+    <div class="loc">Pisos en venta en La Dreta</div>
+    <div class="feat">95 m²</div><div class="feat">Bedrooms: 3</div><div class="feat">2 Baños</div>
+    <p>Ref 7 · 3 2.995.000€</p>
+    <div class="img" style="background-image: url('/img/1.jpg')"></div></div>
+  <div class="card"><a href="/p/2"><h3>Ático</h3></a><div class="loc">Gavà Mar, Gavà</div><p>450.000 €</p></div>
+  <div class="card"><a href="/p/3"><h3>Agency info</h3></a><div class="loc">Barcelona</div></div>
+</div></body></html>"""
+
+
+def test_cards_v2_defaults_and_filters():
+    from mira_flats.sources.agency import extract_cards
+
+    sel = CardSelectors(card="div.card", neighborhood=".loc", features=".feat", image="div.img")
+    first, second, third = extract_cards(CARDS_V2, "https://a.test/", sel)
+    assert first["title"] == "Piso con terraza"  # first heading by default
+    assert first["price"] == 2995000  # euro amount found in card text, not the stray "3"
+    assert (first["size_m2"], first["bedrooms"]) == (95, 3)  # "Bedrooms: 3" label style
+    assert first["images"] == ["https://a.test/img/1.jpg"]  # CSS background-image
+    assert third["price"] is None
+
+    pages = {"https://a.test/robots.txt": (404, ""), "https://a.test/list": (200, CARDS_V2)}
+    client = PoliteClient("t", min_interval=0, transport=_site_transport(pages, []))
+    source = AgencySource(
+        AgencyConfig(name="a", search_urls=["https://a.test/list"], operation="sale", selectors=sel,
+                     require_text={"neighborhood": "venta"}),
+        client,
+    )
+    listings = asyncio.run(source.fetch(SearchQuery(operation="sale")))
+    asyncio.run(client.aclose())
+    # /p/2 fails require_text, /p/3 has no price/size/bedrooms
+    assert [l.url for l in listings] == ["https://a.test/p/1"]
+
+
+def test_per_url_require_text_and_rent_guard():
+    page = """<div class="list">
+      <a href="/propiedades/alquiler/a/1"><h2>A</h2><p>2.500 €</p></a>
+      <a href="/propiedades/venta/b/2"><h2>B</h2><p>900.000 €</p></a>
+      <a href="/propiedades/alquiler/c/3"><h2>C</h2><p>1.480.000 €</p></a></div>"""
+    pages = {"https://m.test/robots.txt": (404, ""), "https://m.test/zone": (200, page)}
+    client = PoliteClient("t", min_interval=0, transport=_site_transport(pages, []))
+    cfg = AgencyConfig.model_validate({
+        "name": "m",
+        "search_urls": [
+            {"url": "https://m.test/zone", "operation": "rent", "require_text": {"url": "/propiedades/alquiler/"}},
+            {"url": "https://m.test/zone", "operation": "sale", "require_text": {"url": "/propiedades/venta/"}},
+        ],
+        "selectors": {"card": "div.list > a"},
+    })
+    src = AgencySource(cfg, client)
+    rent = asyncio.run(src.fetch(SearchQuery(operation="rent")))
+    sale = asyncio.run(src.fetch(SearchQuery(operation="sale")))
+    asyncio.run(client.aclose())
+    assert [l.price for l in rent] == [2500]  # the 1.48M "rental" is dropped
+    assert [l.price for l in sale] == [900000]
+
+
+def test_price_from_card_text():
+    from mira_flats.sources.agency import _EURO_AMOUNT
+    from mira_flats.parsing import parse_number
+
+    def price(text):
+        m = _EURO_AMOUNT.search(text)
+        return parse_number(m.group(1) or m.group(2))
+
+    assert price("Disponible 05-02-2027 | 742,19€ / mes") == 742.19
+    assert price("Bedrooms: 3 2.995.000€") == 2995000
+    assert price("€ 1.200 / month") == 1200

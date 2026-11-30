@@ -39,6 +39,7 @@ _SIZE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:m²|m2|m\b|mts|metros|metres|sq\.?\s
 _BEDROOMS = re.compile(
     r"(\d+)\s*(?:hab\b|habs\b|hab\.|habitaci|dormitori|bedroom|beds?\b|rooms?\b|dorm)", re.I
 )
+_BEDROOMS_LABELLED = re.compile(r"(?:bedrooms?|dormitorios?|habitaciones|habs?)\s*:\s*(\d+)", re.I)
 _STUDIO = re.compile(r"\b(?:estudio|estudi|studio)\b", re.I)
 _BATHROOMS = re.compile(r"(\d+)\s*(?:baños?|banys?|bathrooms?|wc|aseos?)", re.I)
 
@@ -53,7 +54,7 @@ def parse_size(text: str | None) -> float | None:
 def parse_bedrooms(text: str | None) -> int | None:
     if not text:
         return None
-    m = _BEDROOMS.search(text)
+    m = _BEDROOMS.search(text) or _BEDROOMS_LABELLED.search(text)
     if m:
         return int(m.group(1))
     return 0 if _STUDIO.search(text) else None

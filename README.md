@@ -65,24 +65,38 @@ cp agencies.example.json agencies.json  # ready-made Barcelona agencies (see bel
 
 ### Agencies
 
-`agencies.example.json` comes with two Barcelona agencies, tested against their live sites in
-November 2026:
+`agencies.example.json` comes with twelve Barcelona agencies, each tested against its live site
+in late November 2026. Counts are what the site listed for Barcelona city at the time.
 
 | Agency | Rent | Sale | Notes |
 |---|---|---|---|
-| [ShBarcelona](https://www.shbarcelona.com) | long-term flats (≈10) | flats (≈50) | Commercial premises filtered out. Lift only marked when listed. |
-| [Tecnocasa](https://www.tecnocasa.es) | homes (few) | homes (≈200, 15 pages) | Location is district-level. A sale refresh takes about a minute at 3 s per page. |
+| [aProperties](https://www.aproperties.es) | ≈50 | ≈430 | Sale refresh ≈1 min (20 pages). |
+| [aTemporal](https://www.atemporalbarcelona.es) | ≈160 | – | Monthly rentals (32 days–11 months). |
+| [Bcn Advisors](https://www.bcn-advisors.com) | ≈7 | ≈280 | Mostly high-end. |
+| [Coldwell Banker](https://www.coldwellbanker.es) | ≈10 | ≈290 | Nearby-town suggestions filtered out. |
+| [Housfy](https://housfy.com) | ≈1 | ≈90 | "Recently rented/sold" listings skipped. |
+| [iad](https://www.iadespana.es) | ≈3 | ≈100 | Cards show no neighbourhood, so area filters skip these. |
+| [Larsson Estate](https://www.larssonestate.com) | – | ≈8 | First results page only (pagination is per-session). |
+| [Loca Barcelona](https://www.locabarcelona.com) | ≈4 | – | Long-term rentals. |
+| [Max Ricart](https://www.maxricart.com) | ≈15 | ≈110 | Luxury; area taken from the listing title. |
+| [Serviguest](https://serviguest.com) | ≈30 | – | Monthly rentals; a few are in nearby towns. |
+| [ShBarcelona](https://www.shbarcelona.com) | ≈10 | ≈50 | Commercial premises filtered out. |
+| [Tecnocasa](https://www.tecnocasa.es) | ≈2 | ≈210 | Sale refresh ≈1 min (15 pages). |
 
-Neither publishes an email address for listings, so visit requests go through the listing's
-contact form (*Send manually* in the UI).
+None of them publishes an email address per listing, so visit requests go through each
+listing's contact form (*Send manually* in the UI). Fetching every source for sale takes a few
+minutes, because each site gets at most one request every 3–5 seconds.
 
 Agencies I checked and left out, so you don't have to:
-- **Lucas Fox**: Cloudflare bot challenge.
-- **Engel & Völkers**, **Servihabitat**: `robots.txt` disallows their search pages.
-- **donpiso**, **RE/MAX**, **Solvia**, **Monapart**, **Comprarcasa**: listings load with
-  JavaScript after the page, so the HTML has none to read.
-- **barcelona-home.com**: the site is down.
-- **Housfy**, **Century 21**: not checked yet.
+- **Bot protection**: Lucas Fox (Cloudflare challenge), Sotheby's International Realty.
+- **`robots.txt` disallows the search pages**: Engel & Völkers, Servihabitat, BARNES.
+- **Listings load with JavaScript, so the HTML has none**: donpiso, RE/MAX, Solvia, Monapart,
+  Comprarcasa, Century 21, Apartment Barcelona, Globexs, Equinox, Atbarcelona, My Space
+  Barcelona, Redpiso, Selekta Properties.
+- **No Barcelona homes listed**: GuinotPrunera (2 of 377 for sale), Gilmar, Espígul, Testa Homes.
+- **Site down or redirects elsewhere**: barcelona-home.com, Look & Find, Casamona, Oi Realtor.
+- **Platforms rather than agencies** (not added): Idealista, Fotocasa, Habitaclia, Spotahome,
+  HousingAnywhere, Blueground, Flatio.
 
 Sites change their markup, so if a source starts returning 0 listings, check its config.
 
@@ -97,8 +111,12 @@ Sites change their markup, so if a source starts returning 0 listings, check its
   `description`, `image`) to paths such as `zone.description`, `images.0.url` or
   `features[name=bedrooms].value`. Use `link_pattern` when the JSON has no URL, and `include`
   to keep only certain property types.
-- Neither: fill in `selectors` with CSS selectors for a listing card and its price, address
-  and features.
+- Neither: fill in `selectors` with CSS selectors for a listing card (`card`, `link`) and its
+  `title`, `price`, `size`, `bedrooms`, `bathrooms`, `neighborhood`, `address`, `features` and
+  `image`. Unset ones fall back sensibly: the card's first heading becomes the title, the first
+  euro amount the price, and the whole card text is parsed for m², rooms and lift.
+- `require_text` (per agency or per search URL) keeps only listings whose field contains some
+  text, e.g. `{"neighborhood": "Barcelona"}` or `{"url": "/alquiler/"}`.
 
 Each `search_urls` entry is a URL or `{"url": …, "operation": "rent" | "sale"}`. URLs can use
 `{page}`, `{min_price}`, `{max_price}`, `{min_bedrooms}` and `{min_size}`. Pagination stops at

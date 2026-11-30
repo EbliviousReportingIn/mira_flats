@@ -78,6 +78,9 @@ class EmbeddedJson(BaseModel):
 class SearchUrl(BaseModel):
     url: str
     operation: Operation | None = None
+    require_text: dict[str, str] = Field(
+        default_factory=dict, description="Like the agency-level require_text, for listings found on this URL only"
+    )
 
 
 class AgencyConfig(BaseModel):
@@ -258,7 +261,18 @@ def _text(card, selector: str | None) -> str | None:
     return el.get_text(" ", strip=True) if el else None
 
 
-_EURO_AMOUNT = re.compile(r"(\d[\d.,\s\u00a0]*)\s?€|€\s?(\d[\d.,\s\u00a0]*)")
+_AMOUNT = r"\d{1,3}(?:[.,\s\u00a0]\d{3})+(?:,\s?\d{1,2})?|\d+(?:[.,]\s?\d{1,2})?"
+_EURO_AMOUNT = re.compile(rf"({_AMOUNT})\s?€|€\s?({_AMOUNT})")
+_CSS_URL = re.compile(r"url\(['\"]?([^'\")]+)")
+
+
+def _image_src(el) -> str | None:
+    for attr in ("data-lazy-src", "data-src", "data-bg", "src"):
+        value = el.get(attr)
+        if value and not value.startswith("data:"):
+            return value
+    m = _CSS_URL.search(el.get("style") or "")
+    return m.group(1) if m else None
 
 
 def _count(card, selector: str | None) -> int | None:
@@ -300,8 +314,8 @@ def extract_cards(html: str, base_url: str, sel: CardSelectors) -> list[dict]:
             fields["bedrooms"] = _count(card, sel.bedrooms)
         if sel.image:
             img = card.select_one(sel.image)
-            src = img and (img.get("src") or img.get("data-src") or img.get("data-bg"))
-            if src and not src.startswith("data:"):
+            src = _image_src(img) if img else None
+            if src:
                 fields["images"] = [urljoin(base_url, src)]
         enrich_from_text(fields, " | ".join(x for x in (features, title) if x))
         results.append(fields)
@@ -433,6 +447,10 @@ def _merge(into: dict, other: dict) -> dict:
     return into
 
 
+def _has_text(fields: dict, required: dict[str, str]) -> bool:
+    return all(norm(needle) in norm(str(fields.get(field) or "")) for field, needle in required.items())
+
+
 class AgencySource:
     def __init__(self, config: AgencyConfig, client: PoliteClient):
         self.config = config
@@ -444,6 +462,9 @@ class AgencySource:
 
     def search_page_urls(self, query: SearchQuery) -> list[list[str]]:
         """Result-page URLs for the query's operation, one list (page 1, 2, …) per search URL."""
+        return [urls for urls, _ in self._search_groups(query)]
+
+    def _search_groups(self, query: SearchQuery) -> list[tuple[list[str], dict[str, str]]]:
         groups = []
         values = _BlankDict(
             min_price=_fmt(query.min_price),
@@ -452,15 +473,16 @@ class AgencySource:
             min_size=_fmt(query.min_size),
         )
         for entry in self.config.search_urls:
-            template, operation = (entry, None) if isinstance(entry, str) else (entry.url, entry.operation)
-            if (operation or self.config.operation) != query.operation:
+            if isinstance(entry, str):
+                entry = SearchUrl(url=entry)
+            if (entry.operation or self.config.operation) != query.operation:
                 continue
-            pages = self.config.max_pages if "{page}" in template else 1
+            pages = self.config.max_pages if "{page}" in entry.url else 1
             urls = []
             for page in range(1, pages + 1):
                 values["page"] = str(page)
-                urls.append(template.format_map(values))
-            groups.append(urls)
+                urls.append(entry.url.format_map(values))
+            groups.append((urls, entry.require_text))
         return groups
 
     def extract_page(self, html: str, page_url: str) -> list[dict]:
@@ -473,7 +495,7 @@ class AgencySource:
 
     async def fetch(self, query: SearchQuery) -> list[Listing]:
         by_url: dict[str, dict] = {}
-        for pages in self.search_page_urls(query):
+        for pages, required in self._search_groups(query):
             seen_on_previous_page: set[str] = set()
             for page_number, page_url in enumerate(pages, start=1):
                 try:
@@ -487,6 +509,8 @@ class AgencySource:
                     raise
                 keys = set()
                 for fields in self.extract_page(html, page_url):
+                    if required and not _has_text(fields, required):
+                        continue
                     if fields.get("url"):
                         key = canonical_url(fields["url"])
                         keys.add(key)
@@ -513,7 +537,7 @@ class AgencySource:
                 continue  # not a listing (e.g. the agency's own schema.org record) or nothing usable
             if query.operation == "rent" and (f.get("price") or 0) > MAX_MONTHLY_RENT:
                 continue  # a sale price that ended up in the rental results
-            if any(norm(needle) not in norm(str(f.get(field) or "")) for field, needle in self.config.require_text.items()):
+            if not _has_text(f, self.config.require_text):
                 continue
             listings.append(
                 Listing(
