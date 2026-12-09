@@ -47,6 +47,13 @@ class Settings:
     min_request_interval: float = 3.0  # seconds between requests to the same host
     respect_robots: bool = True
 
+    # Public mode: read-only site for visitors (no profile, inquiries, saved searches or
+    # visitor-triggered fetching); listings are refreshed on a schedule instead.
+    public_mode: bool = False
+    # Refresh every source (rent and sale) every N hours in the background; 0 disables it.
+    # Defaults to 6 in public mode.
+    refresh_hours: float = 0
+
     # Background polling of saved searches; 0 disables it
     poll_interval_minutes: int = 0
     stale_after_days: int = 7
@@ -75,6 +82,8 @@ class Settings:
             user_agent=_env("MIRA_FLATS_USER_AGENT", cls.user_agent),
             min_request_interval=float(_env("MIRA_FLATS_MIN_REQUEST_INTERVAL", "3")),
             respect_robots=_bool("MIRA_FLATS_RESPECT_ROBOTS", True),
+            public_mode=_bool("MIRA_FLATS_PUBLIC", False),
+            refresh_hours=float(_env("MIRA_FLATS_REFRESH_HOURS", "6" if _bool("MIRA_FLATS_PUBLIC", False) else "0")),
             poll_interval_minutes=int(_env("MIRA_FLATS_POLL_MINUTES", "0")),
             stale_after_days=int(_env("MIRA_FLATS_STALE_AFTER_DAYS", "7")),
             smtp_host=_env("SMTP_HOST"),

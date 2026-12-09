@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mira Flats</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c4471d'/%3E%3Cpath d='M8 23V13l8-5 8 5v10h-5v-6h-6v6z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f6f4f1;
+  --surface: #ffffff;
+  --surface-2: #f0ede8;
+  --text: #1d1b19;
+  --muted: #6b655e;
+  --border: #e3ded6;
+  --accent: #c4471d;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe9e1;
+  --good: #187341;
+  --good-soft: #e1f3e8;
+  --warn: #9a5b00;
+  --warn-soft: #fdf0d9;
+  --bad: #b42318;
+  --bad-soft: #fde7e5;
+  --info: #1f5fae;
+  --info-soft: #e3edfa;
+  --shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .05);
+  --radius: 12px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151413; --surface: #1f1d1b; --surface-2: #292623; --text: #f1ede8; --muted: #a59d94;
+    --border: #36322e; --accent: #f07a4a; --accent-ink: #1a0e08; --accent-soft: #3a2219;
+    --good: #5fd08f; --good-soft: #17301f; --warn: #f0b75a; --warn-soft: #362812;
+    --bad: #f8877d; --bad-soft: #3b1a17; --info: #7fb0ef; --info-soft: #182a40;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 14px rgb(0 0 0 / .3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #151413; --surface: #1f1d1b; --surface-2: #292623; --text: #f1ede8; --muted: #a59d94;
+  --border: #36322e; --accent: #f07a4a; --accent-ink: #1a0e08; --accent-soft: #3a2219;
+  --good: #5fd08f; --good-soft: #17301f; --warn: #f0b75a; --warn-soft: #362812;
+  --bad: #f8877d; --bad-soft: #3b1a17; --info: #7fb0ef; --info-soft: #182a40;
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 4px 14px rgb(0 0 0 / .3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+/* header */
+header.top {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 24px;
+  padding: 0 24px; height: 60px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+.brand-mark svg { width: 18px; height: 18px; fill: var(--accent-ink); }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+nav.tabs button {
+  border: 0; background: none; padding: 8px 12px; border-radius: 8px; cursor: pointer;
+  color: var(--muted); font-weight: 500; white-space: nowrap;
+}
+nav.tabs button:hover { background: var(--surface-2); color: var(--text); }
+nav.tabs button[aria-current="page"] { color: var(--text); background: var(--surface-2); }
+.tab-count { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; text-align: center; line-height: 18px; }
+.top-spacer { flex: 1; }
+.theme-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; display: grid; place-items: center; }
+.theme-btn svg { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; }
+
+/* buttons & inputs */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500; text-decoration: none; white-space: nowrap;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { border-color: transparent; background: none; }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.danger { color: var(--bad); }
+.btn.sm { padding: 4px 9px; font-size: 13px; }
+.btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.spin { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+input[type=text], input[type=number], input[type=email], input[type=tel], input[type=url], input[type=date], input[type=datetime-local], select, textarea {
+  width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, .card:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+textarea { resize: vertical; min-height: 80px; }
+label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+label.field > span { font-weight: 500; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.range { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.range .dash { color: var(--muted); }
+
+/* layout */
+main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 60px; }
+.search-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+
+/* filters */
+aside.filters {
+  position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+  display: grid; gap: 18px;
+}
+.filters-head { display: flex; align-items: center; justify-content: space-between; }
+.filters-head h2 { font-size: 15px; }
+.fgroup { display: grid; gap: 8px; }
+.fgroup > .flabel { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.seg { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { flex: 1; border: 0; background: var(--surface); padding: 6px 4px; cursor: pointer; color: var(--muted); font-weight: 500; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 4px 10px;
+  font-size: 13px; cursor: pointer; color: var(--text);
+}
+.chip:hover { background: var(--surface-2); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip.removable { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.chip.removable span { font-size: 15px; line-height: 1; }
+.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+
+/* toolbar */
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.toolbar h1 { font-size: 20px; letter-spacing: -.01em; }
+.toolbar .count { color: var(--muted); }
+.toolbar .grow { flex: 1; }
+.toolbar select { width: auto; }
+.filters-toggle { display: none; }
+.active-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+
+/* results */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+  cursor: pointer; display: flex; flex-direction: column; transition: box-shadow .15s, transform .15s;
+}
+.card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+.thumb { position: relative; aspect-ratio: 16 / 10; background: var(--surface-2); overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+.thumb .ph svg { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 1.4; opacity: .5; }
+.badges { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.badge { font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .15); }
+.badge.new { background: var(--accent); color: var(--accent-ink); }
+.badge.drop { background: var(--good); color: var(--surface); }
+.card-body { padding: 12px 14px 14px; display: grid; gap: 4px; }
+.price { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+.price small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.facts { display: flex; gap: 10px; color: var(--text); font-size: 13.5px; }
+.card-title { color: var(--muted); font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.loc { font-size: 13px; font-weight: 500; }
+.card-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.src { padding: 1px 7px; border-radius: 5px; background: var(--surface-2); font-weight: 500; color: var(--text); }
+.deal { font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 5px; }
+.deal.good { background: var(--good-soft); color: var(--good); }
+.deal.high { background: var(--warn-soft); color: var(--warn); }
+.skeleton { height: 290px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border: 1px solid var(--border); }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.empty { text-align: center; padding: 60px 20px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
+.empty h3 { font-size: 16px; margin-bottom: 6px; }
+.empty p { color: var(--muted); margin: 0 auto 14px; max-width: 460px; }
+
+/* drawer */
+dialog.drawer {
+  margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(560px, 100vw); max-width: 100vw;
+  border: 0; padding: 0; background: var(--surface); color: var(--text); box-shadow: -8px 0 30px rgb(0 0 0 / .2);
+}
+dialog.drawer::backdrop { background: rgb(0 0 0 / .35); }
+dialog.drawer[open] { animation: slidein .18s ease-out; }
+@keyframes slidein { from { transform: translateX(30px); } }
+.drawer-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.drawer-head .grow { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drawer-body { padding: 0 20px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+dialog.drawer { overflow-x: hidden; }
+.slot input, .row2 > * { min-width: 0; }
+.gallery { margin: 0 -20px; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: var(--surface-2); aspect-ratio: 16 / 9; }
+.gallery img { flex: 0 0 100%; width: 100%; object-fit: cover; scroll-snap-align: start; }
+.gallery .ph { flex: 1; display: grid; place-items: center; color: var(--muted); }
+.gallery .ph svg { width: 56px; height: 56px; stroke: currentColor; fill: none; stroke-width: 1.4; opacity: .5; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.stat { background: var(--surface); padding: 10px 12px; }
+.stat .k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.stat .v { font-size: 15px; font-weight: 600; margin-top: 2px; }
+section.block h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 8px; }
+.desc { white-space: pre-line; overflow-wrap: anywhere; }
+.desc.clamp { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.links { display: grid; gap: 6px; }
+.links a { display: flex; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; color: var(--text); }
+.links a:hover { background: var(--surface-2); }
+.spark { width: 100%; height: auto; display: block; overflow: visible; }
+.spark path.line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.spark circle { fill: var(--accent); }
+
+/* composer / inquiries */
+.panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; background: var(--surface); }
+.panel.tinted { background: var(--surface-2); border-color: transparent; }
+.slots { display: grid; gap: 6px; }
+.slot { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 6px; align-items: center; }
+.notice { padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+.notice.info { background: var(--info-soft); color: var(--info); }
+.notice.warn { background: var(--warn-soft); color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.status { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.status.s-draft { background: var(--surface-2); color: var(--muted); }
+.status.s-manual_pending { background: var(--warn-soft); color: var(--warn); }
+.status.s-sent, .status.s-replied { background: var(--info-soft); color: var(--info); }
+.status.s-visit_scheduled, .status.s-visited, .status.s-applied { background: var(--accent-soft); color: var(--accent); }
+.status.s-accepted { background: var(--good-soft); color: var(--good); }
+.status.s-rejected, .status.s-cancelled { background: var(--bad-soft); color: var(--bad); }
+
+.page-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.page-head h1 { font-size: 22px; letter-spacing: -.01em; }
+.page-head p { margin: 4px 0 0; color: var(--muted); }
+.list { display: grid; gap: 12px; }
+.item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+.item-head { display: flex; gap: 12px; align-items: start; }
+.item-head .grow { flex: 1; min-width: 0; }
+.item-title { font-weight: 600; overflow-wrap: anywhere; }
+.item-sub { color: var(--muted); font-size: 13px; }
+details > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); padding: 12px; border-radius: 8px; margin: 8px 0 0; overflow-wrap: anywhere; }
+.timeline { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.pipeline { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.pipeline .chip .n { font-weight: 700; margin-left: 4px; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-grid .full { grid-column: 1 / -1; }
+
+/* toasts */
+#toasts { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; z-index: 100; width: min(440px, calc(100vw - 32px)); }
+.toast { background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px; box-shadow: var(--shadow); font-size: 13.5px; animation: rise .2s ease-out; white-space: pre-line; }
+.toast.error { background: var(--bad); color: #fff; }
+@keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+
+/* responsive */
+@media (max-width: 1000px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  header.top { padding: 0 16px; gap: 12px; }
+  main { padding: 16px 16px 60px; }
+  .search-layout { grid-template-columns: 1fr; }
+  aside.filters {
+    position: fixed; inset: 0 auto 0 0; top: 0; z-index: 50; width: min(340px, 88vw); max-height: none; height: 100vh;
+    border-radius: 0; transform: translateX(-105%); transition: transform .2s; box-shadow: var(--shadow);
+  }
+  aside.filters.open { transform: none; }
+  .filters-toggle { display: inline-flex; }
+  .scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .35); z-index: 40; }
+  .brand-name { display: none; }
+}
+@media (max-width: 560px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .slot { grid-template-columns: 1fr auto; }
+  .slot .dash, .slot input:nth-of-type(2) { display: none; }
+  .grid { grid-template-columns: 1fr; }
+  nav.tabs button { padding: 8px 7px; }
+  header.top { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="brand-mark"><svg viewBox="0 0 24 24"><path d="M4 20V9.5L12 4l8 5.5V20h-6v-6h-4v6z"/></svg></div>
+    <span class="brand-name">Mira Flats</span>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <button data-view="search">Search</button>
+    <button data-view="saved">Saved searches</button>
+    <button data-view="inquiries">Inquiries <span class="tab-count" id="inq-count" hidden></span></button>
+    <button data-view="profile">Profile</button>
+  </nav>
+  <div class="top-spacer"></div>
+  <button class="theme-btn" id="theme-btn" title="Toggle light/dark" aria-label="Toggle light/dark theme">
+    <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- SEARCH -->
+  <section id="view-search" class="search-layout">
+    <aside class="filters" id="filters" aria-label="Filters">
+      <div class="filters-head">
+        <h2>Filters</h2>
+        <button class="btn ghost sm" id="clear-filters">Clear all</button>
+      </div>
+
+      <div class="fgroup">
+        <div class="seg" role="group" aria-label="Operation" id="f-operation">
+          <button data-v="rent">Rent</button><button data-v="sale">Buy</button>
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel" id="price-label">Price (€/month)</div>
+        <div class="range">
+          <input type="number" id="f-min_price" placeholder="Min" min="0" step="50" inputmode="numeric" aria-label="Minimum price">
+          <span class="dash">–</span>
+          <input type="number" id="f-max_price" placeholder="Max" min="0" step="50" inputmode="numeric" aria-label="Maximum price">
+        </div>
+        <div class="chips" id="price-presets"></div>
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">Bedrooms (min)</div>
+        <div class="seg" role="group" aria-label="Minimum bedrooms" id="f-min_bedrooms">
+          <button data-v="">Any</button><button data-v="0">Studio</button><button data-v="1">1+</button><button data-v="2">2+</button><button data-v="3">3+</button><button data-v="4">4+</button>
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">Size (m²)</div>
+        <div class="range">
+          <input type="number" id="f-min_size" placeholder="Min" min="0" step="5" inputmode="numeric" aria-label="Minimum size">
+          <span class="dash">–</span>
+          <input type="number" id="f-max_size" placeholder="Max" min="0" step="5" inputmode="numeric" aria-label="Maximum size">
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">Districts</div>
+        <div class="chips" id="f-districts"></div>
+        <input type="text" id="f-barri" list="barris" placeholder="Add a neighbourhood (barri)…" aria-label="Add neighbourhood">
+        <datalist id="barris"></datalist>
+        <div class="chips" id="f-barris-selected"></div>
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">Furnished</div>
+        <div class="seg" role="group" aria-label="Furnished" id="f-furnished">
+          <button data-v="">Any</button><button data-v="true">Yes</button><button data-v="false">No</button>
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">Features</div>
+        <label class="check"><input type="checkbox" id="f-elevator"> Has a lift</label>
+        <label class="check"><input type="checkbox" id="f-deals"> Below district €/m² only</label>
+        <label class="check"><input type="checkbox" id="f-drops"> Price dropped only</label>
+        <label class="check"><input type="checkbox" id="f-new"> New in last 48h only</label>
+      </div>
+
+      <div class="fgroup" id="sources-group">
+        <div class="flabel">Sources</div>
+        <div id="f-sources" class="chips"></div>
+      </div>
+    </aside>
+
+    <div>
+      <div class="toolbar">
+        <button class="btn filters-toggle" id="filters-toggle">
+          <svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg> Filters <span id="filter-count"></span>
+        </button>
+        <h1>Apartments</h1>
+        <span class="count num" id="result-count"></span>
+        <span class="muted" id="updated-note" hidden></span>
+        <span class="grow"></span>
+        <select id="f-sort" aria-label="Sort by">
+          <option value="newest">Newest first</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
+          <option value="eur_per_m2">€/m²: low to high</option>
+          <option value="deal">Best deal vs district</option>
+        </select>
+        <button class="btn" id="save-search-btn" title="Save these filters and get alerts">
+          <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg> Save search
+        </button>
+        <button class="btn primary" id="refresh-btn" title="Fetch new listings from Idealista and agencies">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg> <span>Fetch new listings</span>
+        </button>
+      </div>
+      <div class="active-filters" id="active-filters"></div>
+      <div id="results"></div>
+    </div>
+  </section>
+
+  <!-- SAVED SEARCHES -->
+  <section id="view-saved" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Saved searches</h1>
+        <p>Get an alert whenever a new flat matches. Each flat is alerted once per search.</p>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="list" id="saved-list"></div>
+      <form class="panel" id="saved-form">
+        <h3>Save the current filters</h3>
+        <div class="notice info" id="saved-summary"></div>
+        <label class="field"><span>Name</span><input type="text" name="name" required placeholder="2-bed in Gràcia under 1.600 €"></label>
+        <label class="field"><span>Email alerts to</span><input type="email" name="email" placeholder="you@example.com"></label>
+        <label class="field"><span>Telegram chat ID</span><input type="text" name="telegram_chat_id" placeholder="Optional"></label>
+        <label class="field"><span>Webhook URL</span><input type="url" name="webhook_url" placeholder="Slack, Discord, ntfy… (optional)"></label>
+        <div class="actions"><button class="btn primary" type="submit">Save search</button><button class="btn ghost" type="button" data-goto="search">Edit filters</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- INQUIRIES -->
+  <section id="view-inquiries" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Inquiries &amp; visits</h1>
+        <p>Every flat you've contacted, from the first message to the final answer.</p>
+      </div>
+    </div>
+    <div class="pipeline chips" id="inq-pipeline"></div>
+    <div class="list" id="inq-list"></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="view-profile" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Your profile</h1>
+        <p>Included in every message. Agencies in Barcelona screen on these, so a complete profile gets more replies.</p>
+      </div>
+    </div>
+    <form class="panel" id="profile-form" style="max-width: 760px">
+      <div class="form-grid">
+        <label class="field"><span>Full name *</span><input type="text" name="full_name" required></label>
+        <label class="field"><span>Email *</span><input type="email" name="email"></label>
+        <label class="field"><span>Phone</span><input type="tel" name="phone" placeholder="+34 …"></label>
+        <label class="field"><span>Occupation</span><input type="text" name="occupation" placeholder="Software engineer, permanent contract"></label>
+        <label class="field"><span>Net monthly income (€)</span><input type="number" name="monthly_net_income" min="0" step="100"></label>
+        <label class="field"><span>Occupants</span><input type="number" name="occupants" min="1" step="1" value="1"></label>
+        <label class="field"><span>Move-in date</span><input type="date" name="move_in_date"></label>
+        <label class="field"><span>Lease length (months)</span><input type="number" name="lease_months" min="1" step="1"></label>
+        <label class="field"><span>Pets</span><input type="text" name="pets" placeholder="Leave empty if none"></label>
+        <label class="field"><span>NIE</span>
+          <select name="has_nie"><option value="">Not specified</option><option value="true">I have an NIE</option><option value="false">Not yet</option></select>
+        </label>
+        <label class="field full"><span>Documents ready (comma separated)</span><input type="text" name="documents_ready" placeholder="NIE, employment contract, last 3 payslips"></label>
+        <label class="field full"><span>Anything else</span><textarea name="extra" placeholder="Quiet, non-smoker, references from previous landlord available…"></textarea></label>
+      </div>
+      <div class="actions"><button class="btn primary" type="submit">Save profile</button></div>
+    </form>
+  </section>
+</main>
+
+<dialog class="drawer" id="drawer" aria-label="Listing details"></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- helpers
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+/** Build DOM safely: strings always become text nodes (listing data is untrusted). */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : String(kid));
+  }
+  return el;
+}
+const svgIcon = (d) => {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", d);
+  s.append(p);
+  return s;
+};
+const ICON = {
+  home: "M4 20V9.5L12 4l8 5.5V20h-6v-6h-4v6z",
+  ext: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+  close: "M6 6l12 12M18 6L6 18",
+  cal: "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4",
+  copy: "M8 8h12v12H8zM4 16V4h12",
+  send: "M4 12l16-8-6 16-3-7z",
+  play: "M7 4l13 8-13 8z",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+};
+/** Element.append, skipping null/false like h() does. */
+function append(el, ...kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k); return el; }
+const safeUrl = (u) => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : null);
+
+const eurFmt = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" });
+const numFmt = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1, useGrouping: "always" });
+const eur = (n) => (n == null ? "—" : eurFmt.format(n));
+const num = (n) => (n == null ? "—" : numFmt.format(n));
+const dtFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtDT = (s) => (s ? dtFmt.format(new Date(s)) : "—");
+function ago(s) {
+  const sec = (Date.now() - new Date(s).getTime()) / 1000;
+  if (sec < 60) return "just now";
+  if (sec < 3600) return `${Math.floor(sec / 60)} min ago`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)} h ago`;
+  if (sec < 86400 * 30) return `${Math.floor(sec / 86400)} d ago`;
+  return dateFmt.format(new Date(s));
+}
+const bedsLabel = (b) => (b == null ? null : b === 0 ? "Studio" : `${b} bd`);
+
+function toast(msg, isError = false) {
+  const t = h("div", { class: "toast" + (isError ? " error" : "") }, msg);
+  $("#toasts").append(t);
+  setTimeout(() => t.remove(), isError ? 7000 : 4000);
+}
+
+async function api(path, opts = {}) {
+  const init = { method: opts.method || "GET", headers: {} };
+  if (opts.body !== undefined) { init.body = JSON.stringify(opts.body); init.headers["content-type"] = "application/json"; }
+  const r = await fetch(path, init);
+  if (r.status === 204) return null;
+  const data = await r.json().catch(() => null);
+  if (!r.ok) {
+    let detail = data && data.detail;
+    if (Array.isArray(detail)) detail = detail.map((d) => `${(d.loc || []).slice(1).join(".")}: ${d.msg}`).join("\n");
+    detail = String(detail || `${r.status} ${r.statusText}`);
+    throw new Error(detail.charAt(0).toUpperCase() + detail.slice(1));
+  }
+  return data;
+}
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+// ---------------------------------------------------------------- state
+const STATUS_LABEL = {
+  draft: "Draft", manual_pending: "Send manually", sent: "Sent", replied: "Replied", visit_scheduled: "Visit scheduled",
+  visited: "Visited", applied: "Applied", accepted: "Accepted", rejected: "Rejected", cancelled: "Cancelled",
+};
+const ACTION_LABEL = {
+  sent: "Mark as sent", replied: "They replied", visit_scheduled: "Schedule visit", visited: "Visited",
+  applied: "Applied", accepted: "Accepted 🎉", rejected: "Rejected", cancelled: "Cancel",
+};
+const DEFAULTS = {
+  operation: "rent", min_price: null, max_price: null, min_size: null, max_size: null, min_bedrooms: null,
+  areas: [], furnished: null, elevator: false, sources: [], sort: "newest", deals: false, drops: false, fresh: false,
+};
+const state = {
+  meta: { districts: {}, sources: [], transitions: {}, email_configured: false },
+  filters: structuredClone(DEFAULTS),
+  results: [],
+  byId: new Map(),
+  listingCache: new Map(),
+  profile: null,
+  loading: false,
+  searchSeq: 0,
+};
+let barriToDistrict = {};
+const PUBLIC = () => !!state.meta.public_mode;
+function renderUpdatedNote() {
+  const ts = (state.meta.last_updated || {})[state.filters.operation];
+  const el = $("#updated-note");
+  if (!el) return;
+  el.hidden = !ts;
+  if (ts) el.textContent = `· updated ${ago(ts)}`;
+}
+
+function filtersFromURL() {
+  const p = new URLSearchParams(location.search);
+  const f = structuredClone(DEFAULTS);
+  for (const k of ["min_price", "max_price", "min_size", "max_size", "min_bedrooms"]) if (p.has(k) && p.get(k) !== "") f[k] = Number(p.get(k));
+  if (p.get("operation") === "sale") f.operation = "sale";
+  if (p.has("furnished")) f.furnished = p.get("furnished") === "true";
+  f.elevator = p.get("elevator") === "1";
+  f.deals = p.get("deals") === "1";
+  f.drops = p.get("drops") === "1";
+  f.fresh = p.get("new") === "1";
+  f.areas = p.getAll("area");
+  f.sources = p.getAll("source");
+  if (p.get("sort")) f.sort = p.get("sort");
+  return f;
+}
+function filtersToURL() {
+  const f = state.filters, p = new URLSearchParams();
+  if (f.operation !== "rent") p.set("operation", f.operation);
+  for (const k of ["min_price", "max_price", "min_size", "max_size", "min_bedrooms"]) if (f[k] != null) p.set(k, f[k]);
+  if (f.furnished != null) p.set("furnished", f.furnished);
+  if (f.elevator) p.set("elevator", "1");
+  if (f.deals) p.set("deals", "1");
+  if (f.drops) p.set("drops", "1");
+  if (f.fresh) p.set("new", "1");
+  f.areas.forEach((a) => p.append("area", a));
+  f.sources.forEach((s) => p.append("source", s));
+  if (f.sort !== "newest") p.set("sort", f.sort);
+  const qs = p.toString();
+  history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+}
+function toQuery(f = state.filters) {
+  return {
+    operation: f.operation, min_price: f.min_price, max_price: f.max_price, min_size: f.min_size, max_size: f.max_size,
+    min_bedrooms: f.min_bedrooms, areas: f.areas, furnished: f.furnished, elevator: f.elevator || null,
+    sources: f.sources.length ? f.sources : null, sort: f.sort, limit: 500,
+  };
+}
+
+// ---------------------------------------------------------------- derived listing info
+function priceDrop(l) {
+  const h = l.price_history || [];
+  if (h.length < 2 || l.price == null) return 0;
+  const peak = Math.max(...h.map((p) => p.price));
+  return peak > l.price ? peak - l.price : 0;
+}
+const isNew = (l) => Date.now() - new Date(l.first_seen).getTime() < 48 * 3600 * 1000;
+function dealPct(l) {
+  if (!l.eur_per_m2 || !l.district_median_eur_per_m2) return null;
+  return Math.round((l.eur_per_m2 / l.district_median_eur_per_m2 - 1) * 100);
+}
+function clientFilter(list) {
+  const f = state.filters;
+  return list.filter((l) => {
+    if (f.deals) { const d = dealPct(l); if (d == null || d >= 0) return false; }
+    if (f.drops && !priceDrop(l)) return false;
+    if (f.fresh && !isNew(l)) return false;
+    return true;
+  });
+}
+
+// ---------------------------------------------------------------- filters UI
+function setSeg(id, value) {
+  $$(`#${id} button`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === (value == null ? "" : String(value)))));
+}
+function renderPresets() {
+  const presets = state.filters.operation === "rent" ? [1000, 1300, 1600, 2000, 2500] : [250000, 350000, 500000, 750000];
+  $("#price-label").textContent = state.filters.operation === "rent" ? "Price (€/month)" : "Price (€)";
+  $("#price-presets").replaceChildren(...presets.map((v) =>
+    h("button", { class: "chip", "aria-pressed": String(state.filters.max_price === v), onclick: () => {
+      state.filters.max_price = state.filters.max_price === v ? null : v; syncFilterUI(); onFiltersChanged();
+    } }, `≤ ${v >= 100000 ? v / 1000 + "k" : eur(v)}`)));
+}
+function renderAreaChips() {
+  const districts = Object.keys(state.meta.districts);
+  $("#f-districts").replaceChildren(...districts.map((d) =>
+    h("button", { class: "chip", "aria-pressed": String(state.filters.areas.includes(d)), onclick: () => toggleArea(d) }, d)));
+  const barris = state.filters.areas.filter((a) => !districts.includes(a));
+  $("#f-barris-selected").replaceChildren(...barris.map((b) =>
+    h("button", { class: "chip removable", title: "Remove", onclick: () => toggleArea(b) }, b, h("span", { "aria-hidden": "true" }, "×"))));
+}
+function toggleArea(a) {
+  const f = state.filters;
+  f.areas = f.areas.includes(a) ? f.areas.filter((x) => x !== a) : [...f.areas, a];
+  renderAreaChips(); onFiltersChanged();
+}
+function renderSourceChips() {
+  const srcs = state.meta.sources;
+  $("#sources-group").hidden = srcs.length < 2;
+  $("#f-sources").replaceChildren(...srcs.map((s) =>
+    h("button", { class: "chip", "aria-pressed": String(state.filters.sources.includes(s)), onclick: () => {
+      const f = state.filters;
+      f.sources = f.sources.includes(s) ? f.sources.filter((x) => x !== s) : [...f.sources, s];
+      renderSourceChips(); onFiltersChanged();
+    } }, s)));
+}
+function syncFilterUI() {
+  const f = state.filters;
+  setSeg("f-operation", f.operation);
+  setSeg("f-min_bedrooms", f.min_bedrooms);
+  setSeg("f-furnished", f.furnished);
+  for (const k of ["min_price", "max_price", "min_size", "max_size"]) $(`#f-${k}`).value = f[k] ?? "";
+  $("#f-elevator").checked = !!f.elevator;
+  $("#f-deals").checked = f.deals;
+  $("#f-drops").checked = f.drops;
+  $("#f-new").checked = f.fresh;
+  $("#f-sort").value = f.sort;
+  renderPresets(); renderAreaChips(); renderSourceChips(); renderActiveFilters();
+}
+function activeFilterList() {
+  const f = state.filters, out = [];
+  const unit = f.operation === "rent" ? "/mo" : "";
+  if (f.min_price != null || f.max_price != null) out.push([`${f.min_price != null ? eur(f.min_price) : "0"} – ${f.max_price != null ? eur(f.max_price) : "any"}${unit}`, () => { f.min_price = f.max_price = null; }]);
+  if (f.min_bedrooms != null) out.push([f.min_bedrooms === 0 ? "Studio+" : `${f.min_bedrooms}+ bedrooms`, () => { f.min_bedrooms = null; }]);
+  if (f.min_size != null || f.max_size != null) out.push([`${f.min_size ?? 0}–${f.max_size ?? "∞"} m²`, () => { f.min_size = f.max_size = null; }]);
+  f.areas.forEach((a) => out.push([a, () => { f.areas = f.areas.filter((x) => x !== a); }]));
+  if (f.furnished != null) out.push([f.furnished ? "Furnished" : "Unfurnished", () => { f.furnished = null; }]);
+  if (f.elevator) out.push(["Lift", () => { f.elevator = false; }]);
+  if (f.deals) out.push(["Below district €/m²", () => { f.deals = false; }]);
+  if (f.drops) out.push(["Price dropped", () => { f.drops = false; }]);
+  if (f.fresh) out.push(["New (48h)", () => { f.fresh = false; }]);
+  f.sources.forEach((s) => out.push([s, () => { f.sources = f.sources.filter((x) => x !== s); }]));
+  return out;
+}
+function renderActiveFilters() {
+  const items = activeFilterList();
+  $("#filter-count").textContent = items.length ? `(${items.length})` : "";
+  $("#active-filters").replaceChildren(...items.map(([label, clear]) =>
+    h("button", { class: "chip removable", title: "Remove filter", onclick: () => { clear(); syncFilterUI(); onFiltersChanged(); } },
+      label, h("span", { "aria-hidden": "true" }, "×"))));
+}
+function summarize(q) {
+  const parts = [q.operation === "sale" ? "Buy" : "Rent"];
+  if (q.min_price != null || q.max_price != null) parts.push(q.min_price != null && q.max_price != null ? `${eur(q.min_price)}–${eur(q.max_price)}` : q.max_price != null ? `≤ ${eur(q.max_price)}` : `≥ ${eur(q.min_price)}`);
+  if (q.min_bedrooms != null) parts.push(q.min_bedrooms === 0 ? "studio+" : `${q.min_bedrooms}+ bd`);
+  if (q.min_size != null) parts.push(`≥ ${q.min_size} m²`);
+  if (q.furnished != null) parts.push(q.furnished ? "furnished" : "unfurnished");
+  if (q.elevator) parts.push("lift");
+  parts.push(q.areas && q.areas.length ? q.areas.join(", ") : "all Barcelona");
+  if (q.sources && q.sources.length) parts.push(`from ${q.sources.join(", ")}`);
+  return parts.join(" · ");
+}
+
+function bindFilters() {
+  $$("#f-operation button").forEach((b) => b.addEventListener("click", () => {
+    if (state.filters.operation === b.dataset.v) return;
+    state.filters.operation = b.dataset.v; state.filters.min_price = state.filters.max_price = null;
+    syncFilterUI(); onFiltersChanged();
+  }));
+  $$("#f-min_bedrooms button").forEach((b) => b.addEventListener("click", () => {
+    state.filters.min_bedrooms = b.dataset.v === "" ? null : Number(b.dataset.v); syncFilterUI(); onFiltersChanged();
+  }));
+  $$("#f-furnished button").forEach((b) => b.addEventListener("click", () => {
+    state.filters.furnished = b.dataset.v === "" ? null : b.dataset.v === "true"; syncFilterUI(); onFiltersChanged();
+  }));
+  const numChanged = debounce(() => { renderPresets(); renderActiveFilters(); onFiltersChanged(); }, 450);
+  for (const k of ["min_price", "max_price", "min_size", "max_size"]) {
+    $(`#f-${k}`).addEventListener("input", (e) => {
+      const v = e.target.value.trim(); state.filters[k] = v === "" || isNaN(Number(v)) ? null : Number(v); numChanged();
+    });
+  }
+  const checks = { "f-elevator": "elevator", "f-deals": "deals", "f-drops": "drops", "f-new": "fresh" };
+  for (const [id, key] of Object.entries(checks)) $(`#${id}`).addEventListener("change", (e) => {
+    state.filters[key] = e.target.checked; renderActiveFilters();
+    if (key === "elevator") onFiltersChanged(); else { filtersToURL(); renderResults(); }
+  });
+  $("#f-sort").addEventListener("change", (e) => { state.filters.sort = e.target.value; onFiltersChanged(); });
+  const barriInput = $("#f-barri");
+  const addBarri = () => {
+    const v = barriInput.value.trim();
+    if (!v) return;
+    if (!state.filters.areas.includes(v)) { state.filters.areas.push(v); renderAreaChips(); onFiltersChanged(); }
+    barriInput.value = "";
+  };
+  barriInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addBarri(); } });
+  barriInput.addEventListener("change", () => { if (barriToDistrict[barriInput.value]) addBarri(); });
+  $("#clear-filters").addEventListener("click", () => {
+    state.filters = { ...structuredClone(DEFAULTS), operation: state.filters.operation, sort: state.filters.sort };
+    syncFilterUI(); onFiltersChanged();
+  });
+  $("#filters-toggle").addEventListener("click", () => openFilters(true));
+}
+function openFilters(open) {
+  $("#filters").classList.toggle("open", open);
+  $(".scrim")?.remove();
+  if (open) document.body.append(h("div", { class: "scrim", onclick: () => openFilters(false) }));
+}
+
+function onFiltersChanged() { renderActiveFilters(); filtersToURL(); renderUpdatedNote(); runSearch(); }
+
+// ---------------------------------------------------------------- search
+async function runSearch() {
+  const seq = ++state.searchSeq;
+  state.loading = true; renderResults();
+  try {
+    const results = await api("/search", { method: "POST", body: toQuery() });
+    if (seq !== state.searchSeq) return;
+    state.results = results;
+    state.byId = new Map(results.map((l) => [l.id, l]));
+  } catch (e) {
+    if (seq === state.searchSeq) toast(`Search failed: ${e.message}`, true);
+  } finally {
+    if (seq === state.searchSeq) { state.loading = false; renderResults(); }
+  }
+}
+
+async function fetchFromSources() {
+  const btn = $("#refresh-btn");
+  if (!state.meta.sources.length) {
+    toast("No sources configured. Add Idealista API keys to .env or agencies to agencies.json, then restart.", true);
+    return;
+  }
+  btn.disabled = true;
+  btn.querySelector("svg").classList.add("spin");
+  btn.querySelector("span").textContent = "Fetching…";
+  try {
+    const r = await api("/refresh", { method: "POST", body: toQuery() });
+    const lines = Object.entries(r.sources).filter(([n]) => !n.startsWith("_")).map(([n, s]) =>
+      s.error ? `${n}: failed (${s.error})` : `${n}: ${s.fetched} found, ${s.new} new${s.price_changed ? `, ${s.price_changed} price changes` : ""}`);
+    const failed = Object.values(r.sources).some((s) => s.error);
+    toast(lines.join("\n") || "Done", failed);
+    await runSearch();
+    try { state.meta = await api("/meta"); renderUpdatedNote(); } catch { /* note is cosmetic */ }
+  } catch (e) {
+    toast(`Fetching failed: ${e.message}`, true);
+  } finally {
+    btn.disabled = false;
+    btn.querySelector("svg").classList.remove("spin");
+    btn.querySelector("span").textContent = "Fetch new listings";
+  }
+}
+
+function renderResults() {
+  const box = $("#results");
+  if (state.loading && !state.results.length) {
+    $("#result-count").textContent = "";
+    box.replaceChildren(h("div", { class: "grid" }, Array.from({ length: 6 }, () => h("div", { class: "skeleton" }))));
+    return;
+  }
+  const list = clientFilter(state.results);
+  $("#result-count").textContent = state.loading ? "updating…" : `${list.length} ${list.length === 1 ? "flat" : "flats"}`;
+  if (!list.length) {
+    const noSources = !state.meta.sources.length;
+    const anyFilter = activeFilterList().length > 0;
+    box.replaceChildren(h("div", { class: "empty" },
+      h("h3", null, noSources ? "No sources configured yet" : anyFilter ? "Nothing matches these filters" : "No listings yet"),
+      h("p", null, noSources
+        ? "Add your Idealista API keys to .env and/or agency sites to agencies.json, restart the server, then fetch listings."
+        : anyFilter ? "Try widening the price range or adding more areas. Listings with unknown price or size don't pass those filters."
+        : PUBLIC() ? "Listings are being collected from the agencies. Check back in a few minutes."
+        : "Fetch listings from your sources to get started."),
+      anyFilter ? h("button", { class: "btn", onclick: () => $("#clear-filters").click() }, "Clear filters")
+        : !noSources && !PUBLIC() ? h("button", { class: "btn primary", onclick: fetchFromSources }, "Fetch new listings") : null));
+    return;
+  }
+  box.replaceChildren(h("div", { class: "grid" }, list.map(card)));
+}
+
+function card(l) {
+  const img = safeUrl(l.images && l.images[0]);
+  const drop = priceDrop(l);
+  const d = dealPct(l);
+  const where = [l.neighborhood, l.district && l.district !== l.neighborhood ? l.district : null].filter(Boolean).join(" · ") || l.address || "Barcelona";
+  return h("article", {
+    class: "card", tabindex: "0", role: "button", "aria-label": `${eur(l.price)} ${l.title || ""}`,
+    onclick: () => openListing(l.id), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openListing(l.id); } },
+  },
+    h("div", { class: "thumb" },
+      img ? h("img", { src: img, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.replaceWith(h("div", { class: "ph" }, svgIcon(ICON.home))) })
+          : h("div", { class: "ph" }, svgIcon(ICON.home)),
+      h("div", { class: "badges" },
+        isNew(l) ? h("span", { class: "badge new" }, "New") : null,
+        drop ? h("span", { class: "badge drop" }, `↓ ${eur(drop)}`) : null,
+        l.also_listed_on && l.also_listed_on.length ? h("span", { class: "badge" }, `${l.also_listed_on.length + 1} sites`) : null)),
+    h("div", { class: "card-body" },
+      h("div", { class: "price num" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " /month") : null),
+      h("div", { class: "facts num" },
+        l.size_m2 ? h("span", null, `${num(l.size_m2)} m²`) : null,
+        bedsLabel(l.bedrooms) ? h("span", null, bedsLabel(l.bedrooms)) : null,
+        l.bathrooms ? h("span", null, `${l.bathrooms} ba`) : null,
+        l.elevator ? h("span", { class: "muted" }, "Lift") : null),
+      h("div", { class: "loc" }, where),
+      l.title ? h("div", { class: "card-title" }, l.title) : null,
+      h("div", { class: "card-foot" },
+        h("span", { class: "src" }, l.source),
+        d != null && d <= -5 ? h("span", { class: "deal good", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${-d}% below area €/m²`) : null,
+        d != null && d >= 15 ? h("span", { class: "deal high", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${d}% above area`) : null,
+        h("span", null, `· ${ago(l.first_seen)}`))));
+}
+
+// ---------------------------------------------------------------- listing drawer
+async function getListing(id) {
+  if (state.byId.has(id)) return state.byId.get(id);
+  if (state.listingCache.has(id)) return state.listingCache.get(id);
+  const l = await api(`/listings/${id}`);
+  state.listingCache.set(id, l);
+  return l;
+}
+
+async function openListing(id) {
+  let l;
+  try { l = await getListing(id); } catch (e) { toast(e.message, true); return; }
+  const dlg = $("#drawer");
+  const imgs = (l.images || []).map(safeUrl).filter(Boolean);
+  const d = dealPct(l);
+  const descEl = l.description ? h("div", { class: "desc clamp" }, l.description) : null;
+  const ext = safeUrl(l.url);
+  const existing = PUBLIC() ? [] : (await api("/inquiries").catch(() => [])).filter((i) => i.listing_id === l.id && i.status !== "cancelled");
+
+  const stats = [
+    ["Price", `${eur(l.price)}${l.operation === "rent" && l.price != null ? "/mo" : ""}`],
+    ["Size", l.size_m2 ? `${num(l.size_m2)} m²` : "—"],
+    ["Bedrooms", l.bedrooms == null ? "—" : l.bedrooms === 0 ? "Studio" : l.bedrooms],
+    ["Bathrooms", l.bathrooms ?? "—"],
+    ["€/m²", l.eur_per_m2 ? num(l.eur_per_m2) : "—"],
+    ["Area median", l.district_median_eur_per_m2 ? `${num(l.district_median_eur_per_m2)} €/m²` : "—"],
+  ];
+  const features = [
+    ["Area", [l.neighborhood, l.district].filter(Boolean).join(", ") || "—"],
+    ["Address", l.address || "—"],
+    ["Floor", l.floor || "—"],
+    ["Lift", l.elevator == null ? "Unknown" : l.elevator ? "Yes" : "No"],
+    ["Furnished", l.furnished == null ? "Unknown" : l.furnished ? "Yes" : "No"],
+    ["First seen", `${fmtDT(l.first_seen)} (${ago(l.first_seen)})`],
+    ["Last seen", ago(l.last_seen)],
+  ];
+  const contact = [
+    l.agency_name ? ["Advertiser", l.agency_name] : null,
+    l.contact_phone ? ["Phone", h("a", { href: `tel:${l.contact_phone.replace(/[^\d+]/g, "")}` }, l.contact_phone)] : null,
+    l.contact_email ? ["Email", h("a", { href: `mailto:${l.contact_email}` }, l.contact_email)] : null,
+  ].filter(Boolean);
+
+  dlg.replaceChildren(
+    h("div", { class: "drawer-head" },
+      h("div", { class: "grow" }, l.title || l.address || "Listing"),
+      ext ? h("a", { class: "btn sm", href: ext, target: "_blank", rel: "noopener noreferrer" }, "Open on ", l.source, " ", svgIcon(ICON.ext)) : null,
+      h("button", { class: "btn ghost sm", "aria-label": "Close", onclick: () => dlg.close() }, svgIcon(ICON.close))),
+    h("div", { class: "drawer-body" },
+      h("div", { class: "gallery" }, imgs.length
+        ? imgs.map((src) => h("img", { src, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }))
+        : h("div", { class: "ph" }, svgIcon(ICON.home))),
+      h("div", null,
+        h("div", { class: "price num", style: "font-size:24px" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " /month") : null),
+        d != null ? h("div", { class: "muted", style: "margin-top:2px" },
+          d < 0 ? `${-d}% cheaper per m² than the ${l.district} median` : d > 0 ? `${d}% more per m² than the ${l.district} median` : `In line with the ${l.district} median`) : null),
+      h("div", { class: "stats num" }, stats.map(([k, v]) => h("div", { class: "stat" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v)))),
+      (l.price_history || []).length > 1 ? h("section", { class: "block" }, h("h3", null, "Price history"), sparkline(l.price_history),
+        h("div", { class: "muted num", style: "font-size:12.5px" }, l.price_history.map((p) => `${dateFmt.format(new Date(p.seen_at))}: ${eur(p.price)}`).join("  →  "))) : null,
+      h("section", { class: "block" }, h("h3", null, "Details"), h("dl", { class: "kv" }, features.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]))),
+      descEl ? h("section", { class: "block" }, h("h3", null, "Description"), descEl,
+        h("button", { class: "btn ghost sm", style: "margin-top:6px", onclick: (e) => { descEl.classList.toggle("clamp"); e.target.textContent = descEl.classList.contains("clamp") ? "Show more" : "Show less"; } }, "Show more")) : null,
+      l.also_listed_on && l.also_listed_on.length ? h("section", { class: "block" }, h("h3", null, "Also listed on"),
+        h("div", { class: "links" }, l.also_listed_on.map((o) => {
+          const u = safeUrl(o.url);
+          return h(u ? "a" : "div", { href: u, target: "_blank", rel: "noopener noreferrer", class: u ? null : "muted" }, h("span", null, o.source), h("span", { class: "num" }, eur(o.price)));
+        }))) : null,
+      h("section", { class: "block" }, h("h3", null, "Contact"),
+        contact.length ? h("dl", { class: "kv" }, contact.map(([k, v]) => [h("dt", null, k), h("dd", null, v)])) : null,
+        ext ? h("a", { class: "btn primary", style: "margin-top:12px", href: ext, target: "_blank", rel: "noopener noreferrer" },
+          `Contact ${l.agency_name || l.source} on its listing page `, svgIcon(ICON.ext)) : null),
+      PUBLIC() ? null : h("section", { class: "block", id: "composer" },
+        h("h3", null, existing.length ? "Your inquiry" : "Request a visit"),
+        existing.length ? h("div", { class: "list" }, existing.map((i) => inquiryEditor(i, l))) : composer(l))));
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+$("#drawer").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+function sparkline(history) {
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 500, H = 60, P = 6;
+  const prices = history.map((p) => p.price);
+  const lo = Math.min(...prices), hi = Math.max(...prices), span = hi - lo || 1;
+  const pts = prices.map((p, i) => [P + (i * (W - 2 * P)) / (prices.length - 1), H - P - ((p - lo) / span) * (H - 2 * P)]);
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "spark");
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `Price went from ${eur(prices[0])} to ${eur(prices.at(-1))}`);
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("class", "line");
+  path.setAttribute("d", pts.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(" "));
+  path.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.append(path);
+  const last = pts.at(-1), dot = document.createElementNS(NS, "circle");
+  dot.setAttribute("cx", last[0]); dot.setAttribute("cy", last[1]); dot.setAttribute("r", 3.5);
+  svg.append(dot);
+  return svg;
+}
+
+// ---------------------------------------------------------------- inquiry composer & editor
+function nextSlotDefault(offsetDays) {
+  const d = new Date(); d.setDate(d.getDate() + offsetDays); d.setHours(18, 0, 0, 0);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T18:00`;
+}
+const endOf = (startVal) => (startVal ? startVal.slice(0, 11) + "20:00" : "");
+
+function composer(listing) {
+  const wrap = h("div", { class: "panel tinted" });
+  const profileIncomplete = !state.profile || !state.profile.full_name || !(state.profile.email || state.profile.phone);
+  const slotsBox = h("div", { class: "slots" });
+  const addSlot = (start = "") => {
+    const s = h("input", { type: "datetime-local", value: start, "aria-label": "From" });
+    const e = h("input", { type: "datetime-local", value: endOf(start), "aria-label": "Until" });
+    s.addEventListener("change", () => { if (!e.value && s.value) e.value = endOf(s.value); });
+    const row = h("div", { class: "slot" }, s, h("span", { class: "dash muted" }, "–"), e,
+      h("button", { class: "btn ghost sm", type: "button", "aria-label": "Remove slot", onclick: () => row.remove() }, svgIcon(ICON.close)));
+    slotsBox.append(row);
+  };
+  addSlot(nextSlotDefault(1)); addSlot(nextSlotDefault(2));
+  const lang = h("select", { "aria-label": "Language" }, h("option", { value: "es" }, "Español"), h("option", { value: "ca" }, "Català"), h("option", { value: "en" }, "English"));
+  const note = h("textarea", { placeholder: "Optional personal note to add to the message", rows: "2" });
+  const recipient = h("input", { type: "email", value: listing.contact_email || "", placeholder: "agency@example.com (optional)" });
+
+  append(wrap, 
+    profileIncomplete ? h("div", { class: "notice warn" }, "Your profile is incomplete. You can draft a message now, but you need a name and an email or phone before sending. ",
+      h("a", { href: "#profile", onclick: () => $("#drawer").close() }, "Fill in your profile →")) : null,
+    h("div", { class: "row2" }, h("label", { class: "field" }, h("span", null, "Language"), lang), h("label", { class: "field" }, h("span", null, "Agency email"), recipient)),
+    h("div", { class: "field" }, h("span", { class: "muted", style: "font-weight:500;font-size:13px" }, "When can you visit?"), slotsBox,
+      h("div", null, h("button", { class: "btn ghost sm", type: "button", onclick: () => addSlot() }, "+ Add time slot"))),
+    h("label", { class: "field" }, h("span", null, "Note"), note),
+    h("div", { class: "actions" }, h("button", { class: "btn primary", type: "button", onclick: async (ev) => {
+      ev.target.disabled = true;
+      const visit_slots = $$(".slot", slotsBox).map((row) => {
+        const [s, e] = $$("input", row);
+        return s.value ? { start: s.value, end: e.value || null } : null;
+      }).filter(Boolean);
+      try {
+        const inq = await api("/inquiries", { method: "POST", body: {
+          listing_id: listing.id, language: lang.value, visit_slots, custom_note: note.value || null, recipient: recipient.value.trim() || null,
+        } });
+        toast("Draft created. Review it, then send.");
+        wrap.replaceWith(inquiryEditor(inq, listing));
+        refreshInquiryCount();
+      } catch (e) { toast(e.message, true); ev.target.disabled = false; }
+    } }, "Draft message")));
+  return wrap;
+}
+
+/** Editor for a single inquiry: edit+send drafts, copy for manual ones, move through the pipeline. */
+function inquiryEditor(inq, listing, onChange) {
+  const box = h("div", { class: "panel" });
+  const rerender = (updated) => { const fresh = inquiryEditor(updated, listing, onChange); box.replaceWith(fresh); onChange && onChange(updated); refreshInquiryCount(); };
+  const header = h("div", { class: "actions" }, h("span", { class: `status s-${inq.status}` }, STATUS_LABEL[inq.status]),
+    h("span", { class: "muted", style: "font-size:13px" }, inq.recipient ? `to ${inq.recipient}` : "no email: send through the website"));
+
+  if (inq.status === "draft") {
+    const msg = h("textarea", { rows: "14", value: inq.message });
+    const rcpt = h("input", { type: "email", value: inq.recipient || "", placeholder: "agency@example.com" });
+    const willEmail = () => rcpt.value.trim() && state.meta.email_configured;
+    const sendLabel = h("span", null);
+    const updateLabel = () => { sendLabel.textContent = willEmail() ? "Send email" : "Send manually"; };
+    rcpt.addEventListener("input", updateLabel); updateLabel();
+    append(box, header,
+      h("label", { class: "field" }, h("span", null, "Recipient"), rcpt),
+      h("label", { class: "field" }, h("span", null, `Subject: ${inq.subject}`), msg),
+      !state.meta.email_configured ? h("div", { class: "notice info" }, "Email isn't set up (SMTP_* in .env), so you'll copy the message into the agency's contact form yourself.") : null,
+      h("div", { class: "actions" },
+        h("button", { class: "btn primary", onclick: async (ev) => {
+          ev.target.disabled = true;
+          try {
+            if (msg.value !== inq.message || (rcpt.value.trim() || null) !== (inq.recipient || null)) {
+              await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { message: msg.value, recipient: rcpt.value.trim() } });
+            }
+            const sent = await api(`/inquiries/${inq.id}/send`, { method: "POST" });
+            toast(sent.status === "sent" ? `Emailed ${sent.recipient}` : "Ready: copy the message and paste it into the listing's contact form.");
+            rerender(sent);
+          } catch (e) { toast(e.message, true); ev.target.disabled = false; }
+        } }, svgIcon(ICON.send), sendLabel),
+        h("button", { class: "btn", onclick: async () => {
+          try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { message: msg.value, recipient: rcpt.value.trim() } })); toast("Draft saved"); }
+          catch (e) { toast(e.message, true); }
+        } }, "Save draft"),
+        h("button", { class: "btn ghost danger", onclick: () => transition(inq, "cancelled", rerender) }, "Discard")));
+    return box;
+  }
+
+  const transitions = (state.meta.transitions[inq.status] || []).filter((s) => s !== "visit_scheduled" || inq.status !== "visit_scheduled");
+  const canSchedule = (state.meta.transitions[inq.status] || []).includes("visit_scheduled");
+  const contactUrl = safeUrl(inq.contact_url);
+
+  append(box, header);
+  if (inq.status === "manual_pending") {
+    append(box, h("div", { class: "notice warn" }, "Paste this message into the contact form on the listing page, then mark it as sent."),
+      h("div", { class: "actions" },
+        h("button", { class: "btn primary", onclick: async () => {
+          try { await navigator.clipboard.writeText(inq.message); toast("Message copied"); } catch { toast("Couldn't copy: select the text below instead", true); }
+        } }, svgIcon(ICON.copy), "Copy message"),
+        contactUrl ? h("a", { class: "btn", href: contactUrl, target: "_blank", rel: "noopener noreferrer" }, "Open listing ", svgIcon(ICON.ext)) : null));
+  }
+  if (inq.visit_at) {
+    append(box, h("div", { class: "actions" }, h("strong", null, `Visit: ${fmtDT(inq.visit_at)}`),
+      h("a", { class: "btn sm", href: `/inquiries/${inq.id}/visit.ics`, download: `visit-${inq.id}.ics` }, svgIcon(ICON.cal), "Add to calendar")));
+  }
+  if (canSchedule) {
+    const when = h("input", { type: "datetime-local", value: inq.visit_at ? inq.visit_at.slice(0, 16) : "", style: "width:auto", "aria-label": "Visit date and time" });
+    append(box, h("div", { class: "actions" }, when, h("button", { class: "btn", onclick: async () => {
+      if (!when.value) { toast("Pick the visit date and time first", true); return; }
+      try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { visit_at: when.value, status: "visit_scheduled" } })); toast("Visit scheduled"); }
+      catch (e) { toast(e.message, true); }
+    } }, svgIcon(ICON.cal), inq.status === "visit_scheduled" ? "Reschedule" : "Schedule visit")));
+  }
+  const buttons = transitions.filter((s) => s !== "visit_scheduled");
+  if (buttons.length) {
+    append(box, h("div", { class: "actions" }, buttons.map((s) =>
+      h("button", { class: "btn sm" + (s === "cancelled" || s === "rejected" ? " ghost danger" : ""), onclick: () => transition(inq, s, rerender) }, ACTION_LABEL[s]))));
+  }
+  const noteInput = h("input", { type: "text", placeholder: "Add a note (e.g. 'Marta from the agency called')" });
+  append(box, h("div", { class: "actions" }, h("div", { style: "flex:1;min-width:180px" }, noteInput), h("button", { class: "btn sm", onclick: async () => {
+    if (!noteInput.value.trim()) return;
+    try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { note: noteInput.value.trim() } })); } catch (e) { toast(e.message, true); }
+  } }, "Add note")));
+  if (inq.notes) append(box, h("div", { class: "desc", style: "font-size:13px" }, inq.notes));
+  append(box, h("details", null, h("summary", null, "Message & history"), h("pre", { class: "msg" }, inq.message),
+    h("div", { class: "timeline" }, inq.events.map((e) => h("div", null, `${fmtDT(e.at)} · ${STATUS_LABEL[e.status]}${e.note ? ` · ${e.note}` : ""}`)))));
+  return box;
+}
+
+async function transition(inq, status, rerender) {
+  if ((status === "cancelled" || status === "rejected") && !confirm(`Mark this inquiry as ${STATUS_LABEL[status].toLowerCase()}? This can't be undone.`)) return;
+  try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { status } })); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ---------------------------------------------------------------- inquiries view
+let inqFilter = "active";
+const ACTIVE = ["draft", "manual_pending", "sent", "replied", "visit_scheduled", "visited", "applied"];
+async function renderInquiries() {
+  let all;
+  try { all = await api("/inquiries"); } catch (e) { toast(e.message, true); return; }
+  const counts = all.reduce((m, i) => ((m[i.status] = (m[i.status] || 0) + 1), m), {});
+  const groups = [["active", "Active", all.filter((i) => ACTIVE.includes(i.status)).length], ["all", "All", all.length],
+    ...Object.keys(STATUS_LABEL).filter((s) => counts[s]).map((s) => [s, STATUS_LABEL[s], counts[s]])];
+  $("#inq-pipeline").replaceChildren(...groups.map(([k, label, n]) =>
+    h("button", { class: "chip", "aria-pressed": String(inqFilter === k), onclick: () => { inqFilter = k; renderInquiries(); } }, label, h("span", { class: "n" }, n))));
+
+  const shown = all.filter((i) => inqFilter === "all" || (inqFilter === "active" ? ACTIVE.includes(i.status) : i.status === inqFilter));
+  const list = $("#inq-list");
+  if (!shown.length) {
+    list.replaceChildren(h("div", { class: "empty" }, h("h3", null, all.length ? "Nothing here" : "No inquiries yet"),
+      h("p", null, "Open a flat from the search and use “Request a visit” to draft your first message."),
+      h("button", { class: "btn", onclick: () => go("search") }, "Go to search")));
+    return;
+  }
+  const listings = await Promise.all(shown.map((i) => getListing(i.listing_id).catch(() => null)));
+  list.replaceChildren(...shown.map((inq, idx) => {
+    const l = listings[idx];
+    return h("div", { class: "item" },
+      h("div", { class: "item-head" },
+        h("div", { class: "grow" },
+          h("div", { class: "item-title" }, l ? (l.title || l.address || "Listing") : `Listing #${inq.listing_id}`),
+          h("div", { class: "item-sub num" }, l ? [eur(l.price), l.size_m2 ? `${num(l.size_m2)} m²` : null, bedsLabel(l.bedrooms), l.neighborhood || l.district, l.source].filter(Boolean).join(" · ") : "",
+            ` · started ${ago(inq.created_at)}`)),
+        l ? h("button", { class: "btn sm", onclick: () => openListing(l.id) }, "View flat") : null),
+      inquiryEditor(inq, l || { id: inq.listing_id }, () => renderInquiries()));
+  }));
+}
+async function refreshInquiryCount() {
+  try {
+    const all = await api("/inquiries");
+    const n = all.filter((i) => ["draft", "manual_pending", "replied", "visit_scheduled"].includes(i.status)).length;
+    const el = $("#inq-count"); el.hidden = !n; el.textContent = n; el.title = `${n} need your attention`;
+  } catch { /* non-critical */ }
+}
+
+// ---------------------------------------------------------------- saved searches view
+async function renderSaved() {
+  $("#saved-summary").textContent = summarize(toQuery());
+  let searches;
+  try { searches = await api("/searches"); } catch (e) { toast(e.message, true); return; }
+  const list = $("#saved-list");
+  if (!searches.length) {
+    list.replaceChildren(h("div", { class: "empty" }, h("h3", null, "No saved searches"),
+      h("p", null, "Set your filters in Search, then save them here to get alerts when new flats appear.")));
+    return;
+  }
+  list.replaceChildren(...searches.map((s) => {
+    const channels = [s.notify.email && `email ${s.notify.email}`, s.notify.telegram_chat_id && "Telegram", s.notify.webhook_url && "webhook"].filter(Boolean);
+    const runBtn = h("button", { class: "btn sm", onclick: async () => {
+      runBtn.disabled = true; runBtn.querySelector("svg").classList.add("spin");
+      try {
+        const fresh = await api(`/searches/${s.id}/run`, { method: "POST" });
+        toast(fresh.length ? `${fresh.length} new ${fresh.length === 1 ? "match" : "matches"}${channels.length ? " (alert sent)" : ""}` : "No new matches");
+        renderSaved();
+      } catch (e) { toast(e.message, true); runBtn.disabled = false; runBtn.querySelector("svg").classList.remove("spin"); }
+    } }, svgIcon(ICON.play), "Run now");
+    return h("div", { class: "item" },
+      h("div", { class: "item-head" },
+        h("div", { class: "grow" },
+          h("div", { class: "item-title" }, s.name),
+          h("div", { class: "item-sub" }, summarize(s.query)),
+          h("div", { class: "item-sub" }, channels.length ? `Alerts: ${channels.join(", ")}` : "No alert channel set: matches only show when you run it",
+            ` · last run ${s.last_run_at ? ago(s.last_run_at) : "never"}`))),
+      h("div", { class: "actions" },
+        h("button", { class: "btn sm", onclick: () => {
+          state.filters = { ...structuredClone(DEFAULTS), ...s.query, sources: s.query.sources || [], elevator: !!s.query.elevator };
+          syncFilterUI(); go("search"); onFiltersChanged();
+        } }, "Show results"),
+        runBtn,
+        h("button", { class: "btn sm ghost danger", onclick: async () => {
+          if (!confirm(`Delete “${s.name}”?`)) return;
+          try { await api(`/searches/${s.id}`, { method: "DELETE" }); renderSaved(); } catch (e) { toast(e.message, true); }
+        } }, svgIcon(ICON.trash), "Delete")));
+  }));
+}
+$("#saved-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target), val = (k) => (fd.get(k) || "").toString().trim() || null;
+  try {
+    await api("/searches", { method: "POST", body: { name: val("name"), query: toQuery(),
+      notify: { email: val("email"), telegram_chat_id: val("telegram_chat_id"), webhook_url: val("webhook_url") } } });
+    e.target.reset(); toast("Search saved"); renderSaved();
+  } catch (err) { toast(err.message, true); }
+});
+
+// ---------------------------------------------------------------- profile view
+async function loadProfile() {
+  try { state.profile = await api("/profile"); } catch { state.profile = null; }
+  return state.profile;
+}
+async function renderProfile() {
+  const p = (await loadProfile()) || {};
+  const form = $("#profile-form");
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    const v = p[el.name];
+    el.value = el.name === "documents_ready" ? (v || []).join(", ") : el.name === "has_nie" ? (v == null ? "" : String(v)) : v ?? "";
+  }
+}
+$("#profile-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target), s = (k) => (fd.get(k) || "").toString().trim();
+  const n = (k) => (s(k) === "" ? null : Number(s(k)));
+  const body = {
+    full_name: s("full_name"), email: s("email"), phone: s("phone"), occupation: s("occupation") || null,
+    monthly_net_income: n("monthly_net_income"), occupants: n("occupants") || 1, pets: s("pets") || null,
+    move_in_date: s("move_in_date") || null, lease_months: n("lease_months"),
+    has_nie: s("has_nie") === "" ? null : s("has_nie") === "true",
+    documents_ready: s("documents_ready").split(",").map((x) => x.trim()).filter(Boolean), extra: s("extra") || null,
+  };
+  try { state.profile = await api("/profile", { method: "PUT", body }); toast("Profile saved"); }
+  catch (err) { toast(err.message, true); }
+});
+
+// ---------------------------------------------------------------- navigation
+const VIEWS = ["search", "saved", "inquiries", "profile"];
+function go(view) {
+  if (location.hash !== `#${view}`) history.replaceState(null, "", location.pathname + location.search + (view === "search" ? "" : `#${view}`));
+  showView(view);
+}
+function showView(view) {
+  if (!VIEWS.includes(view) || (PUBLIC() && view !== "search")) view = "search";
+  for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
+  $$("nav.tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"));
+  openFilters(false);
+  if (view === "saved") renderSaved();
+  if (view === "inquiries") renderInquiries();
+  if (view === "profile") renderProfile();
+  window.scrollTo(0, 0);
+}
+$$("nav.tabs button").forEach((b) => b.addEventListener("click", () => go(b.dataset.view)));
+document.addEventListener("click", (e) => { const g = e.target.closest("[data-goto]"); if (g) go(g.dataset.goto); });
+window.addEventListener("hashchange", () => showView(location.hash.slice(1) || "search"));
+
+// theme toggle
+(function theme() {
+  let saved = null;
+  try { saved = localStorage.getItem("mira-theme"); } catch {}
+  if (saved) document.documentElement.dataset.theme = saved;
+  $("#theme-btn").addEventListener("click", () => {
+    const dark = document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === "dark"
+      : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("mira-theme", document.documentElement.dataset.theme); } catch {}
+  });
+})();
+
+$("#refresh-btn").addEventListener("click", fetchFromSources);
+$("#save-search-btn").addEventListener("click", () => go("saved"));
+
+// ---------------------------------------------------------------- boot
+(async function init() {
+  state.filters = filtersFromURL();
+  bindFilters();
+  try { state.meta = await api("/meta"); } catch (e) { toast(`Couldn't reach the server: ${e.message}`, true); }
+  barriToDistrict = {};
+  for (const [d, barris] of Object.entries(state.meta.districts)) for (const b of barris) barriToDistrict[b] = d;
+  $("#barris").replaceChildren(...Object.keys(barriToDistrict).sort((a, b) => a.localeCompare(b, "ca")).map((b) => h("option", { value: b }, barriToDistrict[b])));
+  if (PUBLIC()) {
+    // Public site: search and contact details only; listings refresh on the server's schedule.
+    $$('nav.tabs button:not([data-view="search"])').forEach((b) => b.remove());
+    $("#save-search-btn").remove();
+    $("#refresh-btn").remove();
+  }
+  syncFilterUI();
+  showView(location.hash.slice(1) || "search");
+  if (!PUBLIC()) { loadProfile(); refreshInquiryCount(); }
+  renderUpdatedNote();
+  runSearch();
+})();
+</script>
+</body>
+</html>

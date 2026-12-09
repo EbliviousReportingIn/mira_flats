@@ -258,7 +258,12 @@ def _text(card, selector: str | None) -> str | None:
     if not selector:
         return None
     el = card.select_one(selector)
-    return el.get_text(" ", strip=True) if el else None
+    if el is None:
+        return None
+    # Collapse whitespace and drop separators sites leave around labels ("Eixample ·", "Clot  . C")
+    text = re.sub(r"\s+", " ", el.get_text(" ", strip=True))
+    text = re.sub(r"\s+([.,·•|])(?=\s|$)", r"\1", text)
+    return text.strip(" ·•|,-–") or None
 
 
 _AMOUNT = r"\d{1,3}(?:[.,\s\u00a0]\d{3})+(?:,\s?\d{1,2})?|\d+(?:[.,]\s?\d{1,2})?"

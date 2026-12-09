@@ -8,13 +8,13 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 
 from .areas import DISTRICTS
 from .booking import TRANSITIONS, BookingError, BookingService
 from .config import Settings
-from .db import Database
+from .db import Database, now
 from .http import PoliteClient
 from .models import (
     ApplicantProfile,
@@ -93,17 +93,38 @@ async def _poll_loop(container: Container) -> None:
         await asyncio.sleep(minutes * 60)
 
 
+async def _refresh_loop(container: Container) -> None:
+    """Keep the listings fresh without anyone pressing "Fetch": rent first, then sale."""
+    interval = container.settings.refresh_hours * 3600
+    while True:
+        for operation in ("rent", "sale"):
+            last = container.db.last_updated(operation)
+            if last is not None and (now() - last).total_seconds() < interval * 0.9:
+                continue  # fetched recently (e.g. just before a restart)
+            try:
+                result = await container.service.refresh(SearchQuery(operation=operation))
+                log.info("scheduled %s refresh: %s", operation,
+                         {k: (v.error or v.fetched) for k, v in result.sources.items() if not k.startswith("_")})
+            except Exception:
+                log.exception("scheduled %s refresh failed", operation)
+        await asyncio.sleep(min(interval, 3600))
+
+
 def create_app(container: Container | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         c = container or Container(Settings.from_env())
         app.state.c = c
-        poller = asyncio.create_task(_poll_loop(c)) if c.settings.poll_interval_minutes > 0 else None
+        tasks = []
+        if c.settings.poll_interval_minutes > 0 and not c.settings.public_mode:
+            tasks.append(asyncio.create_task(_poll_loop(c)))
+        if c.settings.refresh_hours > 0:
+            tasks.append(asyncio.create_task(_refresh_loop(c)))
         yield
-        if poller:
-            poller.cancel()
+        for task in tasks:
+            task.cancel()
             with suppress(asyncio.CancelledError):
-                await poller
+                await task
         await c.aclose()
 
     app = FastAPI(
@@ -115,6 +136,13 @@ def create_app(container: Container | None = None) -> FastAPI:
 
     def c() -> Container:
         return app.state.c
+
+    def private_only() -> None:
+        """Personal features (profile, inquiries, alerts, fetching) don't exist in public mode."""
+        if c().settings.public_mode:
+            raise HTTPException(404, "Not available on the public site")
+
+    PRIVATE = [Depends(private_only)]
 
     def booking_call(fn, *args):
         try:
@@ -137,6 +165,8 @@ def create_app(container: Container | None = None) -> FastAPI:
             "sources": [s.name for s in c().service.sources if not s.name.startswith("_")],
             "transitions": {k: sorted(v) for k, v in TRANSITIONS.items()},
             "email_configured": c().mailer.configured,
+            "public_mode": c().settings.public_mode,
+            "last_updated": {op: c().db.last_updated(op) for op in ("rent", "sale")},
         }
 
     @app.get("/sources")
@@ -145,14 +175,14 @@ def create_app(container: Container | None = None) -> FastAPI:
 
     # --- listings -----------------------------------------------------------
 
-    @app.post("/refresh", summary="Fetch fresh listings from all sources for a query")
+    @app.post("/refresh", dependencies=PRIVATE, summary="Fetch fresh listings from all sources for a query")
     async def refresh(query: SearchQuery):
         result = await c().service.refresh(query)
         return {"sources": {k: asdict(v) for k, v in result.sources.items()}, "new": len(result.new_listing_ids)}
 
     @app.post("/search", response_model=list[StoredListing], summary="Search stored listings (deduplicated)")
     async def search(query: SearchQuery, refresh: bool = Query(False, description="Refresh sources first")):
-        if refresh:
+        if refresh and not c().settings.public_mode:
             await c().service.refresh(query)
         return c().service.search(query)
 
@@ -165,21 +195,21 @@ def create_app(container: Container | None = None) -> FastAPI:
 
     # --- saved searches / alerts --------------------------------------------
 
-    @app.post("/searches", response_model=SavedSearch, status_code=201)
+    @app.post("/searches", dependencies=PRIVATE, response_model=SavedSearch, status_code=201)
     def create_search(body: SavedSearchIn):
         return c().db.create_search(body)
 
-    @app.get("/searches", response_model=list[SavedSearch])
+    @app.get("/searches", dependencies=PRIVATE, response_model=list[SavedSearch])
     def list_searches():
         return c().db.list_searches()
 
-    @app.delete("/searches/{search_id}", status_code=204)
+    @app.delete("/searches/{search_id}", dependencies=PRIVATE, status_code=204)
     def delete_search(search_id: int):
         if not c().db.delete_search(search_id):
             raise HTTPException(404, "search not found")
         return Response(status_code=204)
 
-    @app.post("/searches/{search_id}/run", response_model=list[StoredListing], summary="Run now; returns new matches")
+    @app.post("/searches/{search_id}/run", dependencies=PRIVATE, response_model=list[StoredListing], summary="Run now; returns new matches")
     async def run_search(search_id: int, refresh: bool = True):
         search = c().db.get_search(search_id)
         if search is None:
@@ -188,43 +218,43 @@ def create_app(container: Container | None = None) -> FastAPI:
 
     # --- applicant profile ----------------------------------------------------
 
-    @app.get("/profile", response_model=ApplicantProfile)
+    @app.get("/profile", dependencies=PRIVATE, response_model=ApplicantProfile)
     def get_profile():
         return c().db.get_profile()
 
-    @app.put("/profile", response_model=ApplicantProfile)
+    @app.put("/profile", dependencies=PRIVATE, response_model=ApplicantProfile)
     def put_profile(profile: ApplicantProfile):
         return c().db.save_profile(profile)
 
     # --- inquiries / visits ---------------------------------------------------
 
-    @app.post("/inquiries", response_model=Inquiry, status_code=201, summary="Draft a message to the agency")
+    @app.post("/inquiries", dependencies=PRIVATE, response_model=Inquiry, status_code=201, summary="Draft a message to the agency")
     def create_inquiry(body: InquiryIn):
         return booking_call(c().booking.create, body)
 
-    @app.get("/inquiries", response_model=list[Inquiry])
+    @app.get("/inquiries", dependencies=PRIVATE, response_model=list[Inquiry])
     def list_inquiries(status: InquiryStatus | None = None):
         return c().db.list_inquiries(status)
 
-    @app.get("/inquiries/{inquiry_id}", response_model=Inquiry)
+    @app.get("/inquiries/{inquiry_id}", dependencies=PRIVATE, response_model=Inquiry)
     def get_inquiry(inquiry_id: int):
         inquiry = c().db.get_inquiry(inquiry_id)
         if inquiry is None:
             raise HTTPException(404, "inquiry not found")
         return inquiry
 
-    @app.post("/inquiries/{inquiry_id}/send", response_model=Inquiry, summary="Send a draft (email or manual)")
+    @app.post("/inquiries/{inquiry_id}/send", dependencies=PRIVATE, response_model=Inquiry, summary="Send a draft (email or manual)")
     async def send_inquiry(inquiry_id: int):
         try:
             return await c().booking.send(inquiry_id)
         except BookingError as exc:
             raise HTTPException(409, str(exc))
 
-    @app.patch("/inquiries/{inquiry_id}", response_model=Inquiry, summary="Edit draft / record replies & visits")
+    @app.patch("/inquiries/{inquiry_id}", dependencies=PRIVATE, response_model=Inquiry, summary="Edit draft / record replies & visits")
     def update_inquiry(inquiry_id: int, body: InquiryUpdate):
         return booking_call(c().booking.update, inquiry_id, body)
 
-    @app.get("/inquiries/{inquiry_id}/visit.ics", summary="Calendar file for the scheduled visit")
+    @app.get("/inquiries/{inquiry_id}/visit.ics", dependencies=PRIVATE, summary="Calendar file for the scheduled visit")
     def visit_ics(inquiry_id: int):
         ics = booking_call(c().booking.visit_ics, inquiry_id)
         return Response(
