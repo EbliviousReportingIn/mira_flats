@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from ..areas import norm
 from ..http import BlockedByRobots, PoliteClient
 from ..models import Listing, Operation, SearchQuery
-from ..parsing import enrich_from_text, parse_bedrooms, parse_number, parse_size
+from ..parsing import enrich_from_text, parse_bedrooms, parse_date, parse_number, parse_size
 from .base import canonical_url, id_from_url
 
 log = logging.getLogger(__name__)
@@ -43,6 +43,9 @@ class CardSelectors(BaseModel):
     address: str | None = None
     neighborhood: str | None = Field(None, description="Location text; a district or barri is found inside it")
     image: str | None = Field("img", description="Element whose src, data-src or data-bg is the photo")
+    published: str | None = Field(
+        None, description="Element with the publication date ('hace 3 días', '12/11/2026'; a datetime attribute wins)"
+    )
     features: str | None = Field(
         None, description="Elements whose text is parsed for m², rooms, lift, furnished (all matches). Default: the whole card"
     )
@@ -67,7 +70,7 @@ class EmbeddedJson(BaseModel):
     attribute: str | None = Field(None, description="Read JSON from this attribute instead of the element text")
     items_path: str | None = Field(None, description="Path to the list of listings; omit when each element is one listing")
     fields: dict[str, str | list[str] | FieldSpec] = Field(
-        ..., description="Listing field (id, url, title, price, size_m2, bedrooms, …, image) -> path"
+        ..., description="Listing field (id, url, title, price, size_m2, bedrooms, …, image, published_at) -> path"
     )
     link_pattern: str | None = Field(
         None, description="Regex with {id}: take the detail URL from the page link that matches, when the JSON has none"
@@ -175,6 +178,11 @@ def _node_to_fields(node: dict) -> dict:
         fields["description"] = node["description"]
     if node.get("image"):
         fields["images"] = _image_urls(node["image"])
+    for key in ("datePosted", "datePublished", "dateCreated"):
+        published = parse_date(_first(node.get(key)))
+        if published:
+            fields["published_at"] = published
+            break
 
     floor_size = node.get("floorSize")
     if isinstance(floor_size, dict):
@@ -310,6 +318,10 @@ def extract_cards(html: str, base_url: str, sel: CardSelectors) -> list[dict]:
             "address": _text(card, sel.address),
             "neighborhood": _text(card, sel.neighborhood),
         }
+        if sel.published:
+            el = card.select_one(sel.published)
+            if el is not None:
+                fields["published_at"] = parse_date(el.get("datetime") or el.get("content") or el.get_text(" ", strip=True))
         if sel.bedrooms and fields["bedrooms"] is None:
             fields["bedrooms"] = _count(card, sel.bedrooms)
         if sel.image:
@@ -371,6 +383,8 @@ def _field_value(item: Any, name: str, spec: str | list[str] | FieldSpec) -> Any
         if number is None:
             return None
         return int(number) if name in ("bedrooms", "bathrooms") else number
+    if name == "published_at":
+        return parse_date(value)
     if name in _FLAGS:
         if isinstance(value, str):
             truthy = value.lower() not in ("0", "false", "no", "")
@@ -435,6 +449,8 @@ def extract_detail(html: str, url: str) -> dict:
         fields["images"] = [meta("og:image")]
     if fields.get("price") is None:
         fields["price"] = parse_number(meta("product:price:amount"))
+    if fields.get("published_at") is None:
+        fields["published_at"] = parse_date(meta("article:published_time") or meta("og:published_time"))
     body_text = soup.get_text(" ", strip=True)[:20000]
     enrich_from_text(fields, " ".join(x for x in (fields.get("description"), body_text) if x))
     return fields
@@ -560,6 +576,7 @@ class AgencySource:
                     elevator=f.get("elevator"),
                     description=f.get("description"),
                     images=f.get("images") or [],
+                    published_at=f.get("published_at"),
                     agency_name=self.name,
                     contact_email=self.config.contact_email,
                     contact_phone=self.config.contact_phone,

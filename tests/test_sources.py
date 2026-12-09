@@ -14,6 +14,7 @@ JSONLD_PAGE = """
 {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
   {"@type": "ListItem", "position": 1, "item": {
      "@type": "RealEstateListing", "name": "Bright 2-bed in Gràcia", "url": "/en/property/123",
+     "datePosted": "2026-11-28T09:30:00+01:00",
      "offers": {"@type": "Offer", "price": "1450", "priceCurrency": "EUR"},
      "mainEntity": {"@type": "Apartment", "floorSize": {"@type": "QuantitativeValue", "value": 68, "unitCode": "MTK"},
         "numberOfRooms": 2, "numberOfBathroomsTotal": 1,
@@ -47,6 +48,8 @@ def test_extract_jsonld():
     assert a["elevator"] is True and a["lat"] == 41.4045
     assert a["address"] == "Carrer de Verdi 50, Barcelona"
     assert b["title"] == "Studio in Raval" and b["bedrooms"] == 0 and b["price"] == 990
+    assert a["published_at"].isoformat() == "2026-11-28T08:30:00+00:00"
+    assert "published_at" not in b
 
 
 def _site_transport(pages: dict[str, tuple[int, str]], hits: list[str]):
@@ -293,3 +296,23 @@ def test_price_from_card_text():
     assert price("Disponible 05-02-2027 | 742,19€ / mes") == 742.19
     assert price("Bedrooms: 3 2.995.000€") == 2995000
     assert price("€ 1.200 / month") == 1200
+
+
+def test_publication_date_from_cards_embedded_json_and_detail():
+    from mira_flats.sources.agency import EmbeddedJson, extract_cards, extract_detail, extract_embedded_json
+
+    html = """<div class="c"><a href="/p/1">Piso</a> 1.000 € <time datetime="2026-11-20">20 nov</time></div>
+    <div class="c"><a href="/p/2">Piso</a> 900 € <span class="d">Publicado el 02/12/2026</span></div>
+    <div class="c"><a href="/p/3">Piso</a> 800 € 1 mes de fianza</div>"""
+    a, b, c = extract_cards(html, "https://a.test/", CardSelectors(card="div.c", published="time, .d"))
+    assert a["published_at"].date().isoformat() == "2026-11-20"
+    assert b["published_at"].date().isoformat() == "2026-12-02"
+    assert "published_at" not in c  # free card text is never read as a date
+
+    page = """<script id="d" type="application/json">[{"u": "/x/1", "price": 1000, "created": 1764000000}]</script>"""
+    cfg = EmbeddedJson(selector="#d", fields={"url": "u", "price": "price", "published_at": "created"})
+    (item,) = extract_embedded_json(page, "https://a.test/", cfg)
+    assert item["published_at"].date().isoformat() == "2025-11-24"
+
+    detail = """<html><head><meta property="article:published_time" content="2026-12-01T08:00:00Z"></head></html>"""
+    assert extract_detail(detail, "https://a.test/x/1")["published_at"].isoformat() == "2026-12-01T08:00:00+00:00"

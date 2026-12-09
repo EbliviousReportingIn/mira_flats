@@ -69,3 +69,32 @@ def test_find_area_in_location_text():
     assert district_of("El Borne ·") == "Ciutat Vella"
     assert find_area("Gavà Mar, Gavà") is None
     assert find_area("Barcelona") is None
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        ("2026-11-30T10:00:00Z", "2026-11-30T10:00"),
+        ("2026-11-30", "2026-11-30T00:00"),
+        ("Publicado hace 3 días", "2026-12-06T12:00"),
+        ("fa 2 setmanes", "2026-11-25T12:00"),
+        ("3 days ago", "2026-12-06T12:00"),
+        ("Actualizado ayer", "2026-12-08T00:00"),
+        ("Anunci publicat avui", "2026-12-09T00:00"),
+        ("12/11/2026", "2026-11-12T00:00"),
+        ("Publicado el 3 de noviembre", "2026-11-03T00:00"),
+        ("28 dic", "2025-12-28T00:00"),  # no year and in the future: last year's
+        (1764000000, "2025-11-24T16:00"),
+        (1764000000000, "2025-11-24T16:00"),  # milliseconds
+        ("2027-03-01", None),  # in the future
+        ("1.200 €/mes", None),
+        (None, None),
+    ],
+)
+def test_parse_date(value, expected):
+    from datetime import datetime, timezone
+
+    from mira_flats.parsing import parse_date
+
+    got = parse_date(value, now=datetime(2026, 12, 9, 12, tzinfo=timezone.utc))
+    assert (got.strftime("%Y-%m-%dT%H:%M") if got else None) == expected

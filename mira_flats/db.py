@@ -112,12 +112,18 @@ class Database:
         if listing.district is None:
             listing = listing.model_copy(update={"district": district_of(listing.neighborhood)})
         fp = fingerprint(listing)
-        data = listing.model_dump_json()
         with self._lock, self._conn:
             row = self._conn.execute(
-                "SELECT id, price FROM listings WHERE source = ? AND source_id = ?",
+                "SELECT id, price, data FROM listings WHERE source = ? AND source_id = ?",
                 (listing.source, listing.source_id),
             ).fetchone()
+            if row is not None:
+                # Keep the earliest publication date we were told: sources drop it on some
+                # pages, and relative dates ("hace 3 días") drift a little between runs.
+                old = _dt(json.loads(row["data"]).get("published_at"))
+                if old and (listing.published_at is None or old < listing.published_at):
+                    listing = listing.model_copy(update={"published_at": old})
+            data = listing.model_dump_json()
             if row is None:
                 cur = self._conn.execute(
                     "INSERT INTO listings (source, source_id, fingerprint, operation, price, data, first_seen, last_seen)"

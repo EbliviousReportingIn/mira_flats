@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date, datetime, timedelta, timezone
 
 _NUMBER = re.compile(r"\d{1,3}(?:[.,\s  ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?")
 
@@ -109,3 +110,109 @@ def enrich_from_text(fields: dict, text: str | None) -> dict:
     if fields.get("elevator") is None:
         fields["elevator"] = parse_elevator(text)
     return fields
+
+
+# --- publication dates ----------------------------------------------------------
+
+_MONTHS = {
+    # es / ca / en, first three letters are enough to tell them apart
+    "ene": 1, "gen": 1, "jan": 1, "feb": 2, "mar": 3, "abr": 4, "apr": 4, "may": 5, "mai": 5, "mig": 5,
+    "jun": 6, "jul": 7, "ago": 8, "ag": 8, "aug": 8, "sep": 9, "set": 9, "oct": 10, "nov": 11,
+    "dic": 12, "des": 12, "dec": 12,
+}
+_UNITS = {
+    "min": timedelta(minutes=1), "hor": timedelta(hours=1), "hour": timedelta(hours=1), "h": timedelta(hours=1),
+    "d": timedelta(days=1), "dí": timedelta(days=1), "di": timedelta(days=1), "day": timedelta(days=1),
+    "sem": timedelta(weeks=1), "set": timedelta(weeks=1), "week": timedelta(weeks=1),
+    "mes": timedelta(days=30), "month": timedelta(days=30),
+}
+_NUM_DATE = re.compile(r"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b")
+_ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?")
+_WORD_DATE = re.compile(r"\b(\d{1,2})\s+(?:de\s+|d['’]\s*)?([a-zà-ü]{3,})\.?(?:\s+(?:de\s+)?(\d{4}))?", re.I)
+_RELATIVE = re.compile(
+    r"(?:hace|fa|ago)?\s*(\d+|un|una|uno|a|an|one)\s+(min|minutos?|minuts?|horas?|hores?|hours?|h|d[ií]as?|dies|days?|d|"
+    r"semanas?|setmanes?|setmana|weeks?|mes(?:es|os)?|months?)\b(?:\s+ago)?",
+    re.I,
+)
+_TODAY = re.compile(r"\b(?:hoy|avui|today)\b", re.I)
+_YESTERDAY = re.compile(r"\b(?:ayer|ahir|yesterday)\b", re.I)
+
+
+def _unit(word: str) -> timedelta | None:
+    w = word.lower()
+    for prefix, delta in sorted(_UNITS.items(), key=lambda kv: -len(kv[0])):
+        if w.startswith(prefix):
+            return delta
+    return None
+
+
+def parse_date(value, *, now: datetime | None = None) -> datetime | None:
+    """Publication date from whatever a source gives: ISO strings, Unix timestamps,
+    '12/11/2026', '3 de noviembre', 'Publicado hace 3 días', 'fa 2 setmanes', 'ayer'.
+
+    Returns an aware UTC datetime, or None if nothing plausible is found. Dates
+    in the future (beyond clock skew) are rejected rather than trusted."""
+    now = now or datetime.now(timezone.utc)
+    result: datetime | None = None
+    if value is None or isinstance(value, bool) or value == "":
+        return None
+    if isinstance(value, datetime):
+        result = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    elif isinstance(value, date):
+        result = datetime(value.year, value.month, value.day, tzinfo=timezone.utc)
+    elif isinstance(value, (int, float)):
+        ts = float(value) / (1000 if value > 1e11 else 1)  # milliseconds vs seconds
+        try:
+            result = datetime.fromtimestamp(ts, timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    else:
+        text = str(value).strip()
+        if text.isdigit() and len(text) in (10, 13):
+            return parse_date(int(text), now=now)
+        try:
+            result = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            if result.tzinfo is None:
+                result = result.replace(tzinfo=timezone.utc)
+        except ValueError:
+            result = _parse_text_date(text, now)
+    if result is None or result > now + timedelta(days=1) or result.year < 2000:
+        return None
+    return result.astimezone(timezone.utc)
+
+
+def _parse_text_date(text: str, now: datetime) -> datetime | None:
+    if m := _ISO_DATE.search(text):
+        y, mo, d, hh, mm, ss = (int(x) if x else 0 for x in m.groups())
+        try:
+            return datetime(y, mo, d, hh, mm, ss, tzinfo=timezone.utc)
+        except ValueError:
+            return None
+    if m := _NUM_DATE.search(text):
+        d, mo, y = (int(x) for x in m.groups())
+        y += 2000 if y < 100 else 0
+        try:
+            return datetime(y, mo, d, tzinfo=timezone.utc)  # Spanish order: day/month/year
+        except ValueError:
+            return None
+    if _TODAY.search(text):
+        return now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if _YESTERDAY.search(text):
+        return (now - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    if m := _RELATIVE.search(text):
+        n = 1 if not m.group(1).isdigit() else int(m.group(1))
+        unit = _unit(m.group(2))
+        if unit is not None:
+            return now - n * unit
+    if m := _WORD_DATE.search(text):
+        month = _MONTHS.get(m.group(2).lower()[:3]) or _MONTHS.get(m.group(2).lower()[:2])
+        if month:
+            year = int(m.group(3)) if m.group(3) else now.year
+            try:
+                result = datetime(year, month, int(m.group(1)), tzinfo=timezone.utc)
+            except ValueError:
+                return None
+            if not m.group(3) and result > now + timedelta(days=1):
+                result = result.replace(year=year - 1)  # "28 dic" seen in January
+            return result
+    return None

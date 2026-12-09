@@ -108,15 +108,22 @@ Sites change their markup, so if a source starts returning 0 listings, check its
   element, `attribute` reads JSON from an attribute, `items_path` points at the list, and
   `fields` maps listing fields (`id`, `url`, `title`, `address`, `price`, `size_m2`,
   `bedrooms`, `bathrooms`, `neighborhood`, `district`, `elevator`, `furnished`,
-  `description`, `image`) to paths such as `zone.description`, `images.0.url` or
+  `description`, `image`, `published_at`) to paths such as `zone.description`, `images.0.url` or
   `features[name=bedrooms].value`. Use `link_pattern` when the JSON has no URL, and `include`
   to keep only certain property types.
 - Neither: fill in `selectors` with CSS selectors for a listing card (`card`, `link`) and its
-  `title`, `price`, `size`, `bedrooms`, `bathrooms`, `neighborhood`, `address`, `features` and
-  `image`. Unset ones fall back sensibly: the card's first heading becomes the title, the first
+  `title`, `price`, `size`, `bedrooms`, `bathrooms`, `neighborhood`, `address`, `features`,
+  `image` and `published`. Unset ones fall back sensibly: the card's first heading becomes the title, the first
   euro amount the price, and the whole card text is parsed for m², rooms and lift.
 - `require_text` (per agency or per search URL) keeps only listings whose field contains some
   text, e.g. `{"neighborhood": "Barcelona"}` or `{"url": "/alquiler/"}`.
+
+**Publication date.** Cards show when a listing was published, which says far more about how
+fresh it is than when Mira Flats first saw it. It comes from JSON-LD `datePosted` /
+`datePublished`, an `article:published_time` meta tag on detail pages, or the `published_at`
+field / `published` selector above; ISO dates, Unix timestamps, `12/11/2026`,
+`3 de noviembre` and relative text such as `hace 3 días` or `fa 2 setmanes` are understood.
+Where a source gives no date, the card says "seen …" instead, so the two are never confused.
 
 Each `search_urls` entry is a URL or `{"url": …, "operation": "rent" | "sale"}`. URLs can use
 `{page}`, `{min_price}`, `{max_price}`, `{min_bedrooms}` and `{min_size}`. Pagination stops at

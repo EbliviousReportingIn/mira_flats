@@ -54,6 +54,9 @@ class Listing(BaseModel):
     agency_name: str | None = None
     contact_phone: str | None = None
     contact_email: str | None = None
+    published_at: datetime | None = Field(
+        None, description="When the advertiser published the listing, if the source says so"
+    )
 
 
 class PricePoint(BaseModel):

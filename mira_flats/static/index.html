@@ -169,6 +169,11 @@ aside.filters {
 .badge.new { background: var(--accent); color: var(--accent-ink); }
 .badge.drop { background: var(--good); color: var(--surface); }
 .card-body { padding: 12px 14px 14px; display: grid; gap: 4px; }
+.price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.age { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text); }
+.age.fresh { color: var(--good); }
+.age.stale { color: var(--warn); }
+.age.unknown { color: var(--muted); font-weight: 500; }
 .price { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
 .price small { font-size: 13px; font-weight: 500; color: var(--muted); }
 .facts { display: flex; gap: 10px; color: var(--text); font-size: 13.5px; }
@@ -530,6 +535,31 @@ function ago(s) {
   if (sec < 86400 * 30) return `${Math.floor(sec / 86400)} d ago`;
   return dateFmt.format(new Date(s));
 }
+// Calendar days between a timestamp and today, in the viewer's time zone.
+function daysSince(s) {
+  const d = new Date(s), t = new Date();
+  return Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+}
+function dayAgo(s) {
+  const n = daysSince(s);
+  if (n <= 0) return "today";
+  if (n === 1) return "yesterday";
+  if (n < 14) return `${n} days ago`;
+  if (n < 60) return `${Math.floor(n / 7)} weeks ago`;
+  return dateFmt.format(new Date(s));
+}
+// How fresh a listing is: the advertiser's publication date when the source gives one,
+// otherwise when we first saw it (labelled differently so the two aren't confused).
+const listedAt = (l) => l.published_at || l.first_seen;
+function ageInfo(l) {
+  if (!l.published_at) {
+    return { text: `Seen ${dayAgo(l.first_seen)}`, cls: "unknown",
+      title: `Publication date not given by ${l.source}; first seen ${fmtDT(l.first_seen)}` };
+  }
+  const n = daysSince(l.published_at);
+  return { text: `Posted ${dayAgo(l.published_at)}`, cls: n <= 2 ? "fresh" : n > 30 ? "stale" : "",
+    title: `Published ${dateFmt.format(new Date(l.published_at))}` };
+}
 const bedsLabel = (b) => (b == null ? null : b === 0 ? "Studio" : `${b} bd`);
 
 function toast(msg, isError = false) {
@@ -624,7 +654,7 @@ function priceDrop(l) {
   const peak = Math.max(...h.map((p) => p.price));
   return peak > l.price ? peak - l.price : 0;
 }
-const isNew = (l) => Date.now() - new Date(l.first_seen).getTime() < 48 * 3600 * 1000;
+const isNew = (l) => Date.now() - new Date(listedAt(l)).getTime() < 48 * 3600 * 1000;
 function dealPct(l) {
   if (!l.eur_per_m2 || !l.district_median_eur_per_m2) return null;
   return Math.round((l.eur_per_m2 / l.district_median_eur_per_m2 - 1) * 100);
@@ -838,6 +868,7 @@ function card(l) {
   const img = safeUrl(l.images && l.images[0]);
   const drop = priceDrop(l);
   const d = dealPct(l);
+  const age = ageInfo(l);
   const where = [l.neighborhood, l.district && l.district !== l.neighborhood ? l.district : null].filter(Boolean).join(" · ") || l.address || "Barcelona";
   return h("article", {
     class: "card", tabindex: "0", role: "button", "aria-label": `${eur(l.price)} ${l.title || ""}`,
@@ -851,7 +882,9 @@ function card(l) {
         drop ? h("span", { class: "badge drop" }, `↓ ${eur(drop)}`) : null,
         l.also_listed_on && l.also_listed_on.length ? h("span", { class: "badge" }, `${l.also_listed_on.length + 1} sites`) : null)),
     h("div", { class: "card-body" },
-      h("div", { class: "price num" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " /month") : null),
+      h("div", { class: "price-row" },
+        h("div", { class: "price num" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " /month") : null),
+        h("span", { class: `age ${age.cls}`, title: age.title }, age.text)),
       h("div", { class: "facts num" },
         l.size_m2 ? h("span", null, `${num(l.size_m2)} m²`) : null,
         bedsLabel(l.bedrooms) ? h("span", null, bedsLabel(l.bedrooms)) : null,
@@ -862,8 +895,7 @@ function card(l) {
       h("div", { class: "card-foot" },
         h("span", { class: "src" }, l.source),
         d != null && d <= -5 ? h("span", { class: "deal good", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${-d}% below area €/m²`) : null,
-        d != null && d >= 15 ? h("span", { class: "deal high", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${d}% above area`) : null,
-        h("span", null, `· ${ago(l.first_seen)}`))));
+        d != null && d >= 15 ? h("span", { class: "deal high", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${d}% above area`) : null)));
 }
 
 // ---------------------------------------------------------------- listing drawer
@@ -899,6 +931,7 @@ async function openListing(id) {
     ["Floor", l.floor || "—"],
     ["Lift", l.elevator == null ? "Unknown" : l.elevator ? "Yes" : "No"],
     ["Furnished", l.furnished == null ? "Unknown" : l.furnished ? "Yes" : "No"],
+    ["Published", l.published_at ? `${dateFmt.format(new Date(l.published_at))} (${dayAgo(l.published_at)})` : "Not given by source"],
     ["First seen", `${fmtDT(l.first_seen)} (${ago(l.first_seen)})`],
     ["Last seen", ago(l.last_seen)],
   ];

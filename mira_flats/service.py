@@ -91,6 +91,8 @@ class ApartmentService:
                 OtherListing(id=o.id, source=o.source, url=o.url, price=o.price) for o in group[1:]
             ]
             primary.first_seen = min(l.first_seen for l in group)
+            published = [l.published_at for l in group if l.published_at]
+            primary.published_at = min(published) if published else None
             primary.district_median_eur_per_m2 = medians.get(primary.district or "")
             results.append(primary)
 
@@ -100,7 +102,7 @@ class ApartmentService:
             return float("inf")
 
         sort_keys = {
-            "newest": (lambda l: l.first_seen.timestamp(), True),
+            "newest": (lambda l: (l.published_at or l.first_seen).timestamp(), True),
             "price_asc": (lambda l: (l.price is None, l.price or 0), False),
             "price_desc": (lambda l: (l.price is not None, l.price or 0), True),
             "eur_per_m2": (lambda l: (l.eur_per_m2 is None, l.eur_per_m2 or 0), False),

@@ -144,3 +144,17 @@ def test_ui_and_meta(container):
         assert "Gràcia" in meta["districts"] and "La Vila de Gràcia" in meta["districts"]["Gràcia"]
         assert meta["transitions"]["draft"] == ["cancelled", "manual_pending", "sent"]
         assert meta["email_configured"] is True  # dry-run counts as configured
+
+
+def test_publication_date_kept_and_used_for_newest(container):
+    from datetime import timezone
+
+    db, svc = container.db, container.service
+    old = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    db.upsert_listing(L("agency", "p1", price=1000, published_at=old))
+    db.upsert_listing(L("agency", "p1", price=1000))  # a later run where the page omitted the date
+    assert db.get_listing(1).published_at == old
+    db.upsert_listing(L("agency", "p1", price=1000, published_at=datetime(2026, 11, 3, tzinfo=timezone.utc)))
+    assert db.get_listing(1).published_at == old  # earliest date wins
+    db.upsert_listing(L("agency", "p2", price=1100))  # no date: falls back to first_seen (now)
+    assert [l.source_id for l in svc.search(SearchQuery(sort="newest"))] == ["p2", "p1"]
