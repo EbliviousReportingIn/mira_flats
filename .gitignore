@@ -4,3 +4,4 @@ __pycache__/
 .env
 agencies.json
 *.egg-info/
+build/
