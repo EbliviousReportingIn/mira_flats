@@ -82,6 +82,11 @@ nav.tabs button[aria-current="page"] { color: var(--text); background: var(--sur
 .top-spacer { flex: 1; }
 .theme-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; display: grid; place-items: center; }
 .theme-btn svg { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; }
+.lang-switch { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 34px; flex: none; }
+.lang-switch button { border: 0; background: var(--surface); color: var(--muted); padding: 0 10px; cursor: pointer; font-size: 12.5px; font-weight: 600; letter-spacing: .03em; }
+.lang-switch button + button { border-left: 1px solid var(--border); }
+.lang-switch button:hover { background: var(--surface-2); color: var(--text); }
+.lang-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 
 /* buttons & inputs */
 .btn {
@@ -288,6 +293,7 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
   .slot .dash, .slot input:nth-of-type(2) { display: none; }
   .grid { grid-template-columns: 1fr; }
   nav.tabs button { padding: 8px 7px; }
+  .lang-switch button { padding: 0 7px; }
   header.top { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -299,14 +305,17 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
     <div class="brand-mark"><svg viewBox="0 0 24 24"><path d="M4 20V9.5L12 4l8 5.5V20h-6v-6h-4v6z"/></svg></div>
     <span class="brand-name">Mira Flats</span>
   </div>
-  <nav class="tabs" aria-label="Sections">
-    <button data-view="search">Search</button>
-    <button data-view="saved">Saved searches</button>
-    <button data-view="inquiries">Inquiries <span class="tab-count" id="inq-count" hidden></span></button>
-    <button data-view="profile">Profile</button>
+  <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label">
+    <button data-view="search" data-i18n>Search</button>
+    <button data-view="saved" data-i18n>Saved searches</button>
+    <button data-view="inquiries"><span data-i18n>Inquiries</span> <span class="tab-count" id="inq-count" hidden></span></button>
+    <button data-view="profile" data-i18n>Profile</button>
   </nav>
   <div class="top-spacer"></div>
-  <button class="theme-btn" id="theme-btn" title="Toggle light/dark" aria-label="Toggle light/dark theme">
+  <div class="lang-switch" id="lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label">
+    <button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="es" lang="es" title="Español">ES</button>
+  </div>
+  <button class="theme-btn" id="theme-btn" title="Toggle light/dark" aria-label="Toggle light/dark theme" data-i18n-attr="title aria-label">
     <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
   </button>
 </header>
@@ -314,69 +323,69 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
 <main>
   <!-- SEARCH -->
   <section id="view-search" class="search-layout">
-    <aside class="filters" id="filters" aria-label="Filters">
+    <aside class="filters" id="filters" aria-label="Filters" data-i18n-attr="aria-label">
       <div class="filters-head">
-        <h2>Filters</h2>
-        <button class="btn ghost sm" id="clear-filters">Clear all</button>
+        <h2 data-i18n>Filters</h2>
+        <button class="btn ghost sm" id="clear-filters" data-i18n>Clear all</button>
       </div>
 
       <div class="fgroup">
-        <div class="seg" role="group" aria-label="Operation" id="f-operation">
-          <button data-v="rent">Rent</button><button data-v="sale">Buy</button>
+        <div class="seg" role="group" aria-label="Operation" data-i18n-attr="aria-label" id="f-operation">
+          <button data-v="rent" data-i18n>Rent</button><button data-v="sale" data-i18n>Buy</button>
         </div>
       </div>
 
       <div class="fgroup">
         <div class="flabel" id="price-label">Price (€/month)</div>
         <div class="range">
-          <input type="number" id="f-min_price" placeholder="Min" min="0" step="50" inputmode="numeric" aria-label="Minimum price">
+          <input type="number" id="f-min_price" placeholder="Min" min="0" step="50" inputmode="numeric" aria-label="Minimum price" data-i18n-attr="placeholder aria-label">
           <span class="dash">–</span>
-          <input type="number" id="f-max_price" placeholder="Max" min="0" step="50" inputmode="numeric" aria-label="Maximum price">
+          <input type="number" id="f-max_price" placeholder="Max" min="0" step="50" inputmode="numeric" aria-label="Maximum price" data-i18n-attr="placeholder aria-label">
         </div>
         <div class="chips" id="price-presets"></div>
       </div>
 
       <div class="fgroup">
-        <div class="flabel">Bedrooms (min)</div>
-        <div class="seg" role="group" aria-label="Minimum bedrooms" id="f-min_bedrooms">
-          <button data-v="">Any</button><button data-v="0">Studio</button><button data-v="1">1+</button><button data-v="2">2+</button><button data-v="3">3+</button><button data-v="4">4+</button>
+        <div class="flabel" data-i18n>Bedrooms (min)</div>
+        <div class="seg" role="group" aria-label="Minimum bedrooms" data-i18n-attr="aria-label" id="f-min_bedrooms">
+          <button data-v="" data-i18n>Any</button><button data-v="0" data-i18n>Studio</button><button data-v="1">1+</button><button data-v="2">2+</button><button data-v="3">3+</button><button data-v="4">4+</button>
         </div>
       </div>
 
       <div class="fgroup">
-        <div class="flabel">Size (m²)</div>
+        <div class="flabel" data-i18n>Size (m²)</div>
         <div class="range">
-          <input type="number" id="f-min_size" placeholder="Min" min="0" step="5" inputmode="numeric" aria-label="Minimum size">
+          <input type="number" id="f-min_size" placeholder="Min" min="0" step="5" inputmode="numeric" aria-label="Minimum size" data-i18n-attr="placeholder aria-label">
           <span class="dash">–</span>
-          <input type="number" id="f-max_size" placeholder="Max" min="0" step="5" inputmode="numeric" aria-label="Maximum size">
+          <input type="number" id="f-max_size" placeholder="Max" min="0" step="5" inputmode="numeric" aria-label="Maximum size" data-i18n-attr="placeholder aria-label">
         </div>
       </div>
 
       <div class="fgroup">
-        <div class="flabel">Districts</div>
+        <div class="flabel" data-i18n>Districts</div>
         <div class="chips" id="f-districts"></div>
-        <input type="text" id="f-barri" list="barris" placeholder="Add a neighbourhood (barri)…" aria-label="Add neighbourhood">
+        <input type="text" id="f-barri" list="barris" placeholder="Add a neighbourhood (barri)…" aria-label="Add neighbourhood" data-i18n-attr="placeholder aria-label">
         <datalist id="barris"></datalist>
         <div class="chips" id="f-barris-selected"></div>
       </div>
 
       <div class="fgroup">
-        <div class="flabel">Furnished</div>
-        <div class="seg" role="group" aria-label="Furnished" id="f-furnished">
-          <button data-v="">Any</button><button data-v="true">Yes</button><button data-v="false">No</button>
+        <div class="flabel" data-i18n>Furnished</div>
+        <div class="seg" role="group" aria-label="Furnished" data-i18n-attr="aria-label" id="f-furnished">
+          <button data-v="" data-i18n>Any</button><button data-v="true" data-i18n>Yes</button><button data-v="false" data-i18n>No</button>
         </div>
       </div>
 
       <div class="fgroup">
-        <div class="flabel">Features</div>
-        <label class="check"><input type="checkbox" id="f-elevator"> Has a lift</label>
-        <label class="check"><input type="checkbox" id="f-deals"> Below district €/m² only</label>
-        <label class="check"><input type="checkbox" id="f-drops"> Price dropped only</label>
-        <label class="check"><input type="checkbox" id="f-new"> New in last 48h only</label>
+        <div class="flabel" data-i18n>Features</div>
+        <label class="check"><input type="checkbox" id="f-elevator"> <span data-i18n>Has a lift</span></label>
+        <label class="check"><input type="checkbox" id="f-deals"> <span data-i18n>Below district €/m² only</span></label>
+        <label class="check"><input type="checkbox" id="f-drops"> <span data-i18n>Price dropped only</span></label>
+        <label class="check"><input type="checkbox" id="f-new"> <span data-i18n>New in last 48h only</span></label>
       </div>
 
       <div class="fgroup" id="sources-group">
-        <div class="flabel">Sources</div>
+        <div class="flabel" data-i18n>Sources</div>
         <div id="f-sources" class="chips"></div>
       </div>
     </aside>
@@ -384,24 +393,24 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
     <div>
       <div class="toolbar">
         <button class="btn filters-toggle" id="filters-toggle">
-          <svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg> Filters <span id="filter-count"></span>
+          <svg viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg> <span data-i18n>Filters</span> <span id="filter-count"></span>
         </button>
-        <h1>Apartments</h1>
+        <h1 data-i18n>Apartments</h1>
         <span class="count num" id="result-count"></span>
         <span class="muted" id="updated-note" hidden></span>
         <span class="grow"></span>
-        <select id="f-sort" aria-label="Sort by">
-          <option value="newest">Newest first</option>
-          <option value="price_asc">Price: low to high</option>
-          <option value="price_desc">Price: high to low</option>
-          <option value="eur_per_m2">€/m²: low to high</option>
-          <option value="deal">Best deal vs district</option>
+        <select id="f-sort" aria-label="Sort by" data-i18n-attr="aria-label">
+          <option value="newest" data-i18n>Newest first</option>
+          <option value="price_asc" data-i18n>Price: low to high</option>
+          <option value="price_desc" data-i18n>Price: high to low</option>
+          <option value="eur_per_m2" data-i18n>€/m²: low to high</option>
+          <option value="deal" data-i18n>Best deal vs district</option>
         </select>
-        <button class="btn" id="save-search-btn" title="Save these filters and get alerts">
-          <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg> Save search
+        <button class="btn" id="save-search-btn" title="Save these filters and get alerts" data-i18n-attr="title">
+          <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg> <span data-i18n>Save search</span>
         </button>
-        <button class="btn primary" id="refresh-btn" title="Fetch new listings from Idealista and agencies">
-          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg> <span>Fetch new listings</span>
+        <button class="btn primary" id="refresh-btn" title="Fetch new listings from Idealista and agencies" data-i18n-attr="title">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg> <span data-i18n>Fetch new listings</span>
         </button>
       </div>
       <div class="active-filters" id="active-filters"></div>
@@ -413,20 +422,20 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
   <section id="view-saved" hidden>
     <div class="page-head">
       <div>
-        <h1>Saved searches</h1>
-        <p>Get an alert whenever a new flat matches. Each flat is alerted once per search.</p>
+        <h1 data-i18n>Saved searches</h1>
+        <p data-i18n>Get an alert whenever a new flat matches. Each flat is alerted once per search.</p>
       </div>
     </div>
     <div class="two-col">
       <div class="list" id="saved-list"></div>
       <form class="panel" id="saved-form">
-        <h3>Save the current filters</h3>
+        <h3 data-i18n>Save the current filters</h3>
         <div class="notice info" id="saved-summary"></div>
-        <label class="field"><span>Name</span><input type="text" name="name" required placeholder="2-bed in Gràcia under 1.600 €"></label>
-        <label class="field"><span>Email alerts to</span><input type="email" name="email" placeholder="you@example.com"></label>
-        <label class="field"><span>Telegram chat ID</span><input type="text" name="telegram_chat_id" placeholder="Optional"></label>
-        <label class="field"><span>Webhook URL</span><input type="url" name="webhook_url" placeholder="Slack, Discord, ntfy… (optional)"></label>
-        <div class="actions"><button class="btn primary" type="submit">Save search</button><button class="btn ghost" type="button" data-goto="search">Edit filters</button></div>
+        <label class="field"><span data-i18n>Name</span><input type="text" name="name" required placeholder="2-bed in Gràcia under 1.600 €" data-i18n-attr="placeholder"></label>
+        <label class="field"><span data-i18n>Email alerts to</span><input type="email" name="email" placeholder="you@example.com" data-i18n-attr="placeholder"></label>
+        <label class="field"><span data-i18n>Telegram chat ID</span><input type="text" name="telegram_chat_id" placeholder="Optional" data-i18n-attr="placeholder"></label>
+        <label class="field"><span data-i18n>Webhook URL</span><input type="url" name="webhook_url" placeholder="Slack, Discord, ntfy… (optional)" data-i18n-attr="placeholder"></label>
+        <div class="actions"><button class="btn primary" type="submit" data-i18n>Save search</button><button class="btn ghost" type="button" data-goto="search" data-i18n>Edit filters</button></div>
       </form>
     </div>
   </section>
@@ -435,8 +444,8 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
   <section id="view-inquiries" hidden>
     <div class="page-head">
       <div>
-        <h1>Inquiries &amp; visits</h1>
-        <p>Every flat you've contacted, from the first message to the final answer.</p>
+        <h1 data-i18n>Inquiries &amp; visits</h1>
+        <p data-i18n>Every flat you've contacted, from the first message to the final answer.</p>
       </div>
     </div>
     <div class="pipeline chips" id="inq-pipeline"></div>
@@ -447,33 +456,33 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
   <section id="view-profile" hidden>
     <div class="page-head">
       <div>
-        <h1>Your profile</h1>
-        <p>Included in every message. Agencies in Barcelona screen on these, so a complete profile gets more replies.</p>
+        <h1 data-i18n>Your profile</h1>
+        <p data-i18n>Included in every message. Agencies in Barcelona screen on these, so a complete profile gets more replies.</p>
       </div>
     </div>
     <form class="panel" id="profile-form" style="max-width: 760px">
       <div class="form-grid">
-        <label class="field"><span>Full name *</span><input type="text" name="full_name" required></label>
-        <label class="field"><span>Email *</span><input type="email" name="email"></label>
-        <label class="field"><span>Phone</span><input type="tel" name="phone" placeholder="+34 …"></label>
-        <label class="field"><span>Occupation</span><input type="text" name="occupation" placeholder="Software engineer, permanent contract"></label>
-        <label class="field"><span>Net monthly income (€)</span><input type="number" name="monthly_net_income" min="0" step="100"></label>
-        <label class="field"><span>Occupants</span><input type="number" name="occupants" min="1" step="1" value="1"></label>
-        <label class="field"><span>Move-in date</span><input type="date" name="move_in_date"></label>
-        <label class="field"><span>Lease length (months)</span><input type="number" name="lease_months" min="1" step="1"></label>
-        <label class="field"><span>Pets</span><input type="text" name="pets" placeholder="Leave empty if none"></label>
+        <label class="field"><span data-i18n>Full name *</span><input type="text" name="full_name" required></label>
+        <label class="field"><span data-i18n>Email *</span><input type="email" name="email"></label>
+        <label class="field"><span data-i18n>Phone</span><input type="tel" name="phone" placeholder="+34 …"></label>
+        <label class="field"><span data-i18n>Occupation</span><input type="text" name="occupation" placeholder="Software engineer, permanent contract" data-i18n-attr="placeholder"></label>
+        <label class="field"><span data-i18n>Net monthly income (€)</span><input type="number" name="monthly_net_income" min="0" step="100"></label>
+        <label class="field"><span data-i18n>Occupants</span><input type="number" name="occupants" min="1" step="1" value="1"></label>
+        <label class="field"><span data-i18n>Move-in date</span><input type="date" name="move_in_date"></label>
+        <label class="field"><span data-i18n>Lease length (months)</span><input type="number" name="lease_months" min="1" step="1"></label>
+        <label class="field"><span data-i18n>Pets</span><input type="text" name="pets" placeholder="Leave empty if none" data-i18n-attr="placeholder"></label>
         <label class="field"><span>NIE</span>
-          <select name="has_nie"><option value="">Not specified</option><option value="true">I have an NIE</option><option value="false">Not yet</option></select>
+          <select name="has_nie"><option value="" data-i18n>Not specified</option><option value="true" data-i18n>I have an NIE</option><option value="false" data-i18n>Not yet</option></select>
         </label>
-        <label class="field full"><span>Documents ready (comma separated)</span><input type="text" name="documents_ready" placeholder="NIE, employment contract, last 3 payslips"></label>
-        <label class="field full"><span>Anything else</span><textarea name="extra" placeholder="Quiet, non-smoker, references from previous landlord available…"></textarea></label>
+        <label class="field full"><span data-i18n>Documents ready (comma separated)</span><input type="text" name="documents_ready" placeholder="NIE, employment contract, last 3 payslips" data-i18n-attr="placeholder"></label>
+        <label class="field full"><span data-i18n>Anything else</span><textarea name="extra" placeholder="Quiet, non-smoker, references from previous landlord available…" data-i18n-attr="placeholder"></textarea></label>
       </div>
-      <div class="actions"><button class="btn primary" type="submit">Save profile</button></div>
+      <div class="actions"><button class="btn primary" type="submit" data-i18n>Save profile</button></div>
     </form>
   </section>
 </main>
 
-<dialog class="drawer" id="drawer" aria-label="Listing details"></dialog>
+<dialog class="drawer" id="drawer" aria-label="Listing details" data-i18n-attr="aria-label"></dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
 
 <script>
@@ -525,15 +534,336 @@ const eurFmt = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EU
 const numFmt = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1, useGrouping: "always" });
 const eur = (n) => (n == null ? "—" : eurFmt.format(n));
 const num = (n) => (n == null ? "—" : numFmt.format(n));
-const dtFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+// ---------------------------------------------------------------- i18n
+// English strings are the keys; ES maps them to Spanish. A value can be [singular, plural],
+// picked by vars.n. Anything missing from ES falls back to English.
+const ES = {
+  // header & navigation
+  "Sections": "Secciones",
+  "Search": "Buscar",
+  "Saved searches": "Búsquedas guardadas",
+  "Inquiries": "Consultas",
+  "Profile": "Perfil",
+  "Language": "Idioma",
+  "Toggle light/dark": "Cambiar modo claro/oscuro",
+  "Toggle light/dark theme": "Cambiar entre tema claro y oscuro",
+  // filters
+  "Filters": "Filtros",
+  "Clear all": "Borrar todo",
+  "Operation": "Operación",
+  "Rent": "Alquiler",
+  "Buy": "Compra",
+  "Price (€/month)": "Precio (€/mes)",
+  "Price (€)": "Precio (€)",
+  "Min": "Mín.",
+  "Max": "Máx.",
+  "Minimum price": "Precio mínimo",
+  "Maximum price": "Precio máximo",
+  "Bedrooms (min)": "Habitaciones (mín.)",
+  "Minimum bedrooms": "Habitaciones mínimas",
+  "Any": "Todos",
+  "Studio": "Estudio",
+  "Size (m²)": "Superficie (m²)",
+  "Minimum size": "Superficie mínima",
+  "Maximum size": "Superficie máxima",
+  "Districts": "Distritos",
+  "Add a neighbourhood (barri)…": "Añade un barrio…",
+  "Add neighbourhood": "Añadir barrio",
+  "Furnished": "Amueblado",
+  "Yes": "Sí",
+  "No": "No",
+  "Features": "Características",
+  "Has a lift": "Con ascensor",
+  "Below district €/m² only": "Solo por debajo del €/m² del distrito",
+  "Price dropped only": "Solo con bajada de precio",
+  "New in last 48h only": "Solo nuevos (últimas 48 h)",
+  "Sources": "Fuentes",
+  "Remove": "Quitar",
+  "Remove filter": "Quitar filtro",
+  // toolbar
+  "Apartments": "Pisos",
+  "Sort by": "Ordenar por",
+  "Newest first": "Más recientes primero",
+  "Price: low to high": "Precio: de menor a mayor",
+  "Price: high to low": "Precio: de mayor a menor",
+  "€/m²: low to high": "€/m²: de menor a mayor",
+  "Best deal vs district": "Mejor oferta frente al distrito",
+  "Save these filters and get alerts": "Guarda estos filtros y recibe alertas",
+  "Save search": "Guardar búsqueda",
+  "Fetch new listings from Idealista and agencies": "Buscar anuncios nuevos en Idealista y las agencias",
+  "Fetch new listings": "Buscar anuncios nuevos",
+  "Fetching…": "Buscando…",
+  "· updated {when}": "· actualizado {when}",
+  // active filters & summaries
+  "/mo": "/mes",
+  "/month": "/mes",
+  "any": "sin límite",
+  "Studio+": "Estudio+",
+  "{n}+ bedrooms": ["{n}+ habitación", "{n}+ habitaciones"],
+  "Unfurnished": "Sin amueblar",
+  "Lift": "Ascensor",
+  "Below district €/m²": "Bajo el €/m² del distrito",
+  "Price dropped": "Precio rebajado",
+  "New (48h)": "Nuevo (48 h)",
+  "studio+": "estudio+",
+  "{n}+ bd": "{n}+ hab.",
+  "furnished": "amueblado",
+  "unfurnished": "sin amueblar",
+  "lift": "ascensor",
+  "all Barcelona": "toda Barcelona",
+  "from {list}": "de {list}",
+  // relative dates
+  "just now": "ahora mismo",
+  "{n} min ago": "hace {n} min",
+  "{n} h ago": "hace {n} h",
+  "{n} d ago": "hace {n} d",
+  "today": "hoy",
+  "yesterday": "ayer",
+  "{n} days ago": "hace {n} días",
+  "{n} weeks ago": "hace {n} semanas",
+  "Seen {when}": "Visto {when}",
+  "Posted {when}": "Publicado {when}",
+  "Publication date not given by {source}; first seen {when}": "{source} no indica la fecha de publicación; visto por primera vez el {when}",
+  "Published {date}": "Publicado el {date}",
+  // search & fetching
+  "Search failed: {msg}": "Error en la búsqueda: {msg}",
+  "No sources configured. Add Idealista API keys to .env or agencies to agencies.json, then restart.":
+    "No hay fuentes configuradas. Añade las claves de la API de Idealista a .env o agencias a agencies.json y reinicia.",
+  "{source}: failed ({error})": "{source}: error ({error})",
+  "{source}: {found} found, {new} new": "{source}: {found} encontrados, {new} nuevos",
+  ", {n} price changes": [", {n} cambio de precio", ", {n} cambios de precio"],
+  "Done": "Hecho",
+  "Fetching failed: {msg}": "Error al buscar anuncios: {msg}",
+  // results
+  "updating…": "actualizando…",
+  "{n} flat": "{n} piso",
+  "{n} flats": "{n} pisos",
+  "No sources configured yet": "Aún no hay fuentes configuradas",
+  "Nothing matches these filters": "Nada coincide con estos filtros",
+  "No listings yet": "Aún no hay anuncios",
+  "Add your Idealista API keys to .env and/or agency sites to agencies.json, restart the server, then fetch listings.":
+    "Añade tus claves de la API de Idealista a .env y/o webs de agencias a agencies.json, reinicia el servidor y busca anuncios.",
+  "Try widening the price range or adding more areas. Listings with unknown price or size don't pass those filters.":
+    "Prueba a ampliar el rango de precio o a añadir más zonas. Los anuncios sin precio o superficie conocidos no pasan esos filtros.",
+  "Listings are being collected from the agencies. Check back in a few minutes.":
+    "Estamos recopilando anuncios de las agencias. Vuelve en unos minutos.",
+  "Fetch listings from your sources to get started.": "Busca anuncios en tus fuentes para empezar.",
+  "Clear filters": "Borrar filtros",
+  // cards
+  "New": "Nuevo",
+  "{n} sites": "{n} webs",
+  "{n} bd": "{n} hab.",
+  "{n} ba": ["{n} baño", "{n} baños"],
+  "{pct}% below area €/m²": "{pct}% bajo el €/m² de la zona",
+  "{pct}% above area": "{pct}% sobre la zona",
+  "{eur} €/m² vs district median {median}": "{eur} €/m² frente a la mediana del distrito, {median}",
+  // listing drawer
+  "Listing details": "Detalles del anuncio",
+  "Listing": "Anuncio",
+  "Open on {source}": "Abrir en {source}",
+  "Close": "Cerrar",
+  "Price": "Precio",
+  "Size": "Superficie",
+  "Bedrooms": "Habitaciones",
+  "Bathrooms": "Baños",
+  "Area median": "Mediana zona",
+  "Area": "Zona",
+  "Address": "Dirección",
+  "Floor": "Planta",
+  "Unknown": "Desconocido",
+  "Published": "Publicado",
+  "Not given by source": "La fuente no lo indica",
+  "First seen": "Visto por primera vez",
+  "Last seen": "Visto por última vez",
+  "Advertiser": "Anunciante",
+  "Phone": "Teléfono",
+  "Email": "Correo",
+  "{pct}% cheaper per m² than the {district} median": "{pct}% más barato por m² que la mediana de {district}",
+  "{pct}% more per m² than the {district} median": "{pct}% más caro por m² que la mediana de {district}",
+  "In line with the {district} median": "En línea con la mediana de {district}",
+  "Price history": "Historial de precios",
+  "Details": "Detalles",
+  "Description": "Descripción",
+  "Show more": "Ver más",
+  "Show less": "Ver menos",
+  "Also listed on": "También anunciado en",
+  "Contact": "Contacto",
+  "Contact {name} on its listing page": "Contactar con {name} en su anuncio",
+  "Your inquiry": "Tu consulta",
+  "Request a visit": "Solicitar una visita",
+  "Price went from {from} to {to}": "El precio pasó de {from} a {to}",
+  // composer
+  "From": "Desde",
+  "Until": "Hasta",
+  "Remove slot": "Quitar franja",
+  "Message language": "Idioma del mensaje",
+  "Optional personal note to add to the message": "Nota personal opcional para añadir al mensaje",
+  "agency@example.com (optional)": "agencia@ejemplo.com (opcional)",
+  "Your profile is incomplete. You can draft a message now, but you need a name and an email or phone before sending.":
+    "Tu perfil está incompleto. Puedes redactar un mensaje ahora, pero necesitas un nombre y un correo o teléfono antes de enviarlo.",
+  "Fill in your profile →": "Completa tu perfil →",
+  "Agency email": "Correo de la agencia",
+  "When can you visit?": "¿Cuándo puedes visitarlo?",
+  "+ Add time slot": "+ Añadir franja horaria",
+  "Note": "Nota",
+  "Draft created. Review it, then send.": "Borrador creado. Revísalo y envíalo.",
+  "Draft message": "Redactar mensaje",
+  // inquiry editor
+  "Draft": "Borrador",
+  "Send manually": "Enviar manualmente",
+  "Sent": "Enviada",
+  "Replied": "Respondida",
+  "Visit scheduled": "Visita programada",
+  "Visited": "Visitado",
+  "Applied": "Solicitado",
+  "Accepted": "Aceptada",
+  "Rejected": "Rechazada",
+  "Cancelled": "Cancelada",
+  "Mark as sent": "Marcar como enviada",
+  "They replied": "Han respondido",
+  "Schedule visit": "Programar visita",
+  "Accepted 🎉": "Aceptada 🎉",
+  "Cancel": "Cancelar",
+  "to {recipient}": "para {recipient}",
+  "no email: send through the website": "sin correo: envíalo a través de la web",
+  "agency@example.com": "agencia@ejemplo.com",
+  "Send email": "Enviar correo",
+  "Recipient": "Destinatario",
+  "Subject: {subject}": "Asunto: {subject}",
+  "Email isn't set up (SMTP_* in .env), so you'll copy the message into the agency's contact form yourself.":
+    "El correo no está configurado (SMTP_* en .env), así que tendrás que copiar el mensaje en el formulario de contacto de la agencia.",
+  "Emailed {recipient}": "Correo enviado a {recipient}",
+  "Ready: copy the message and paste it into the listing's contact form.": "Listo: copia el mensaje y pégalo en el formulario de contacto del anuncio.",
+  "Draft saved": "Borrador guardado",
+  "Save draft": "Guardar borrador",
+  "Discard": "Descartar",
+  "Paste this message into the contact form on the listing page, then mark it as sent.":
+    "Pega este mensaje en el formulario de contacto del anuncio y luego márcalo como enviado.",
+  "Message copied": "Mensaje copiado",
+  "Couldn't copy: select the text below instead": "No se pudo copiar: selecciona el texto de abajo",
+  "Copy message": "Copiar mensaje",
+  "Open listing": "Abrir anuncio",
+  "Visit: {when}": "Visita: {when}",
+  "Add to calendar": "Añadir al calendario",
+  "Visit date and time": "Fecha y hora de la visita",
+  "Pick the visit date and time first": "Elige primero la fecha y hora de la visita",
+  "Reschedule": "Reprogramar",
+  "Add a note (e.g. 'Marta from the agency called')": "Añade una nota (p. ej., «Ha llamado Marta de la agencia»)",
+  "Add note": "Añadir nota",
+  "Message & history": "Mensaje e historial",
+  "Mark this inquiry as {status}? This can't be undone.": "¿Marcar esta consulta como {status}? No se puede deshacer.",
+  // inquiries view
+  "Inquiries & visits": "Consultas y visitas",
+  "Every flat you've contacted, from the first message to the final answer.": "Todos los pisos que has contactado, desde el primer mensaje hasta la respuesta final.",
+  "Active": "Activas",
+  "All": "Todas",
+  "Nothing here": "No hay nada aquí",
+  "No inquiries yet": "Aún no hay consultas",
+  "Open a flat from the search and use “Request a visit” to draft your first message.":
+    "Abre un piso desde la búsqueda y usa «Solicitar una visita» para redactar tu primer mensaje.",
+  "Go to search": "Ir a la búsqueda",
+  "Listing #{id}": "Anuncio n.º {id}",
+  " · started {when}": " · iniciada {when}",
+  "View flat": "Ver piso",
+  "{n} needs your attention": "{n} requiere tu atención",
+  "{n} need your attention": "{n} requieren tu atención",
+  // saved searches view
+  "Get an alert whenever a new flat matches. Each flat is alerted once per search.":
+    "Recibe una alerta cada vez que aparezca un piso que coincida. Cada piso se avisa una sola vez por búsqueda.",
+  "Save the current filters": "Guardar los filtros actuales",
+  "Name": "Nombre",
+  "2-bed in Gràcia under 1.600 €": "2 hab. en Gràcia por menos de 1.600 €",
+  "Email alerts to": "Enviar alertas a",
+  "you@example.com": "tu@ejemplo.com",
+  "Telegram chat ID": "ID de chat de Telegram",
+  "Optional": "Opcional",
+  "Webhook URL": "URL del webhook",
+  "Slack, Discord, ntfy… (optional)": "Slack, Discord, ntfy… (opcional)",
+  "Edit filters": "Editar filtros",
+  "No saved searches": "No hay búsquedas guardadas",
+  "Set your filters in Search, then save them here to get alerts when new flats appear.":
+    "Configura los filtros en Buscar y guárdalos aquí para recibir alertas cuando aparezcan pisos nuevos.",
+  "email {address}": "correo {address}",
+  "webhook": "webhook",
+  "{n} new match": "{n} coincidencia nueva",
+  "{n} new matches": "{n} coincidencias nuevas",
+  " (alert sent)": " (alerta enviada)",
+  "No new matches": "No hay coincidencias nuevas",
+  "Run now": "Ejecutar ahora",
+  "Alerts: {list}": "Alertas: {list}",
+  "No alert channel set: matches only show when you run it": "Sin canal de alertas: las coincidencias solo se ven al ejecutarla",
+  " · last run {when}": " · última ejecución: {when}",
+  "never": "nunca",
+  "Show results": "Ver resultados",
+  "Delete “{name}”?": "¿Eliminar «{name}»?",
+  "Delete": "Eliminar",
+  "Search saved": "Búsqueda guardada",
+  // profile view
+  "Your profile": "Tu perfil",
+  "Included in every message. Agencies in Barcelona screen on these, so a complete profile gets more replies.":
+    "Se incluye en cada mensaje. Las agencias de Barcelona filtran por estos datos, así que un perfil completo recibe más respuestas.",
+  "Full name *": "Nombre completo *",
+  "Email *": "Correo *",
+  "Occupation": "Profesión",
+  "Software engineer, permanent contract": "Ingeniero de software, contrato indefinido",
+  "Net monthly income (€)": "Ingresos netos mensuales (€)",
+  "Occupants": "Ocupantes",
+  "Move-in date": "Fecha de entrada",
+  "Lease length (months)": "Duración del contrato (meses)",
+  "Pets": "Mascotas",
+  "Leave empty if none": "Déjalo vacío si no tienes",
+  "Not specified": "Sin especificar",
+  "I have an NIE": "Tengo NIE",
+  "Not yet": "Todavía no",
+  "Documents ready (comma separated)": "Documentos preparados (separados por comas)",
+  "NIE, employment contract, last 3 payslips": "NIE, contrato de trabajo, últimas 3 nóminas",
+  "Anything else": "Algo más",
+  "Quiet, non-smoker, references from previous landlord available…": "Tranquilo, no fumador, con referencias del casero anterior…",
+  "Save profile": "Guardar perfil",
+  "Profile saved": "Perfil guardado",
+  "Couldn't reach the server: {msg}": "No se pudo conectar con el servidor: {msg}",
+};
+const LANGS = ["en", "es"];
+let LANG = "en";
+function t(s, vars) {
+  let out = (LANG === "es" && ES[s]) || s;
+  if (Array.isArray(out)) out = vars && vars.n === 1 ? out[0] : out[1];
+  return vars ? out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : out;
+}
+/** Pick an English singular/plural key by n, then translate. */
+const tn = (n, one, other, vars) => t(n === 1 ? one : other, { n, ...vars });
+
+let dtFmt, dateFmt;
+function setLang(lang) {
+  LANG = LANGS.includes(lang) ? lang : "en";
+  document.documentElement.lang = LANG;
+  const loc = LANG === "es" ? "es-ES" : "en-GB";
+  dtFmt = new Intl.DateTimeFormat(loc, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  dateFmt = new Intl.DateTimeFormat(loc, { day: "numeric", month: "short", year: "numeric" });
+  // Static markup: [data-i18n] translates the text, [data-i18n-attr="placeholder title …"] the listed attributes.
+  // The English original is kept on first pass so switching back works.
+  for (const el of $$("[data-i18n]")) {
+    if (el.dataset.i18nSrc == null) el.dataset.i18nSrc = el.textContent.trim();
+    el.textContent = t(el.dataset.i18nSrc);
+  }
+  for (const el of $$("[data-i18n-attr]")) {
+    for (const a of el.dataset.i18nAttr.split(/\s+/)) {
+      const key = `i18nSrc_${a.replace(/-/g, "_")}`;
+      if (el.dataset[key] == null) el.dataset[key] = el.getAttribute(a) || "";
+      el.setAttribute(a, t(el.dataset[key]));
+    }
+  }
+  $$("#lang-switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+}
+{ let saved = null; try { saved = localStorage.getItem("mira-lang"); } catch {} setLang(saved || "en"); }
 const fmtDT = (s) => (s ? dtFmt.format(new Date(s)) : "—");
 function ago(s) {
   const sec = (Date.now() - new Date(s).getTime()) / 1000;
-  if (sec < 60) return "just now";
-  if (sec < 3600) return `${Math.floor(sec / 60)} min ago`;
-  if (sec < 86400) return `${Math.floor(sec / 3600)} h ago`;
-  if (sec < 86400 * 30) return `${Math.floor(sec / 86400)} d ago`;
+  if (sec < 60) return t("just now");
+  if (sec < 3600) return t("{n} min ago", { n: Math.floor(sec / 60) });
+  if (sec < 86400) return t("{n} h ago", { n: Math.floor(sec / 3600) });
+  if (sec < 86400 * 30) return t("{n} d ago", { n: Math.floor(sec / 86400) });
   return dateFmt.format(new Date(s));
 }
 // Calendar days between a timestamp and today, in the viewer's time zone.
@@ -543,10 +873,10 @@ function daysSince(s) {
 }
 function dayAgo(s) {
   const n = daysSince(s);
-  if (n <= 0) return "today";
-  if (n === 1) return "yesterday";
-  if (n < 14) return `${n} days ago`;
-  if (n < 60) return `${Math.floor(n / 7)} weeks ago`;
+  if (n <= 0) return t("today");
+  if (n === 1) return t("yesterday");
+  if (n < 14) return t("{n} days ago", { n });
+  if (n < 60) return t("{n} weeks ago", { n: Math.floor(n / 7) });
   return dateFmt.format(new Date(s));
 }
 // How fresh a listing is: the advertiser's publication date when the source gives one,
@@ -554,14 +884,14 @@ function dayAgo(s) {
 const listedAt = (l) => l.published_at || l.first_seen;
 function ageInfo(l) {
   if (!l.published_at) {
-    return { text: `Seen ${dayAgo(l.first_seen)}`, cls: "unknown",
-      title: `Publication date not given by ${l.source}; first seen ${fmtDT(l.first_seen)}` };
+    return { text: t("Seen {when}", { when: dayAgo(l.first_seen) }), cls: "unknown",
+      title: t("Publication date not given by {source}; first seen {when}", { source: l.source, when: fmtDT(l.first_seen) }) };
   }
   const n = daysSince(l.published_at);
-  return { text: `Posted ${dayAgo(l.published_at)}`, cls: n <= 2 ? "fresh" : n > 30 ? "stale" : "",
-    title: `Published ${dateFmt.format(new Date(l.published_at))}` };
+  return { text: t("Posted {when}", { when: dayAgo(l.published_at) }), cls: n <= 2 ? "fresh" : n > 30 ? "stale" : "",
+    title: t("Published {date}", { date: dateFmt.format(new Date(l.published_at)) }) };
 }
-const bedsLabel = (b) => (b == null ? null : b === 0 ? "Studio" : `${b} bd`);
+const bedsLabel = (b) => (b == null ? null : b === 0 ? t("Studio") : t("{n} bd", { n: b }));
 
 function toast(msg, isError = false) {
   const t = h("div", { class: "toast" + (isError ? " error" : "") }, msg);
@@ -594,6 +924,8 @@ const ACTION_LABEL = {
   sent: "Mark as sent", replied: "They replied", visit_scheduled: "Schedule visit", visited: "Visited",
   applied: "Applied", accepted: "Accepted 🎉", rejected: "Rejected", cancelled: "Cancel",
 };
+const statusLabel = (s) => t(STATUS_LABEL[s] || s);
+const actionLabel = (s) => t(ACTION_LABEL[s] || s);
 const DEFAULTS = {
   operation: "rent", min_price: null, max_price: null, min_size: null, max_size: null, min_bedrooms: null,
   areas: [], furnished: null, elevator: false, sources: [], sort: "newest", deals: false, drops: false, fresh: false,
@@ -615,7 +947,7 @@ function renderUpdatedNote() {
   const el = $("#updated-note");
   if (!el) return;
   el.hidden = !ts;
-  if (ts) el.textContent = `· updated ${ago(ts)}`;
+  if (ts) el.textContent = t("· updated {when}", { when: ago(ts) });
 }
 
 function filtersFromURL() {
@@ -684,7 +1016,7 @@ function setSeg(id, value) {
 }
 function renderPresets() {
   const presets = state.filters.operation === "rent" ? [1000, 1300, 1600, 2000, 2500] : [250000, 350000, 500000, 750000];
-  $("#price-label").textContent = state.filters.operation === "rent" ? "Price (€/month)" : "Price (€)";
+  $("#price-label").textContent = state.filters.operation === "rent" ? t("Price (€/month)") : t("Price (€)");
   $("#price-presets").replaceChildren(...presets.map((v) =>
     h("button", { class: "chip", "aria-pressed": String(state.filters.max_price === v), onclick: () => {
       state.filters.max_price = state.filters.max_price === v ? null : v; syncFilterUI(); onFiltersChanged();
@@ -696,7 +1028,7 @@ function renderAreaChips() {
     h("button", { class: "chip", "aria-pressed": String(state.filters.areas.includes(d)), onclick: () => toggleArea(d) }, d)));
   const barris = state.filters.areas.filter((a) => !districts.includes(a));
   $("#f-barris-selected").replaceChildren(...barris.map((b) =>
-    h("button", { class: "chip removable", title: "Remove", onclick: () => toggleArea(b) }, b, h("span", { "aria-hidden": "true" }, "×"))));
+    h("button", { class: "chip removable", title: t("Remove"), onclick: () => toggleArea(b) }, b, h("span", { "aria-hidden": "true" }, "×"))));
 }
 function toggleArea(a) {
   const f = state.filters;
@@ -728,16 +1060,16 @@ function syncFilterUI() {
 }
 function activeFilterList() {
   const f = state.filters, out = [];
-  const unit = f.operation === "rent" ? "/mo" : "";
-  if (f.min_price != null || f.max_price != null) out.push([`${f.min_price != null ? eur(f.min_price) : "0"} – ${f.max_price != null ? eur(f.max_price) : "any"}${unit}`, () => { f.min_price = f.max_price = null; }]);
-  if (f.min_bedrooms != null) out.push([f.min_bedrooms === 0 ? "Studio+" : `${f.min_bedrooms}+ bedrooms`, () => { f.min_bedrooms = null; }]);
+  const unit = f.operation === "rent" ? t("/mo") : "";
+  if (f.min_price != null || f.max_price != null) out.push([`${f.min_price != null ? eur(f.min_price) : "0"} – ${f.max_price != null ? eur(f.max_price) : t("any")}${unit}`, () => { f.min_price = f.max_price = null; }]);
+  if (f.min_bedrooms != null) out.push([f.min_bedrooms === 0 ? t("Studio+") : t("{n}+ bedrooms", { n: f.min_bedrooms }), () => { f.min_bedrooms = null; }]);
   if (f.min_size != null || f.max_size != null) out.push([`${f.min_size ?? 0}–${f.max_size ?? "∞"} m²`, () => { f.min_size = f.max_size = null; }]);
   f.areas.forEach((a) => out.push([a, () => { f.areas = f.areas.filter((x) => x !== a); }]));
-  if (f.furnished != null) out.push([f.furnished ? "Furnished" : "Unfurnished", () => { f.furnished = null; }]);
-  if (f.elevator) out.push(["Lift", () => { f.elevator = false; }]);
-  if (f.deals) out.push(["Below district €/m²", () => { f.deals = false; }]);
-  if (f.drops) out.push(["Price dropped", () => { f.drops = false; }]);
-  if (f.fresh) out.push(["New (48h)", () => { f.fresh = false; }]);
+  if (f.furnished != null) out.push([f.furnished ? t("Furnished") : t("Unfurnished"), () => { f.furnished = null; }]);
+  if (f.elevator) out.push([t("Lift"), () => { f.elevator = false; }]);
+  if (f.deals) out.push([t("Below district €/m²"), () => { f.deals = false; }]);
+  if (f.drops) out.push([t("Price dropped"), () => { f.drops = false; }]);
+  if (f.fresh) out.push([t("New (48h)"), () => { f.fresh = false; }]);
   f.sources.forEach((s) => out.push([s, () => { f.sources = f.sources.filter((x) => x !== s); }]));
   return out;
 }
@@ -745,18 +1077,18 @@ function renderActiveFilters() {
   const items = activeFilterList();
   $("#filter-count").textContent = items.length ? `(${items.length})` : "";
   $("#active-filters").replaceChildren(...items.map(([label, clear]) =>
-    h("button", { class: "chip removable", title: "Remove filter", onclick: () => { clear(); syncFilterUI(); onFiltersChanged(); } },
+    h("button", { class: "chip removable", title: t("Remove filter"), onclick: () => { clear(); syncFilterUI(); onFiltersChanged(); } },
       label, h("span", { "aria-hidden": "true" }, "×"))));
 }
 function summarize(q) {
-  const parts = [q.operation === "sale" ? "Buy" : "Rent"];
+  const parts = [q.operation === "sale" ? t("Buy") : t("Rent")];
   if (q.min_price != null || q.max_price != null) parts.push(q.min_price != null && q.max_price != null ? `${eur(q.min_price)}–${eur(q.max_price)}` : q.max_price != null ? `≤ ${eur(q.max_price)}` : `≥ ${eur(q.min_price)}`);
-  if (q.min_bedrooms != null) parts.push(q.min_bedrooms === 0 ? "studio+" : `${q.min_bedrooms}+ bd`);
+  if (q.min_bedrooms != null) parts.push(q.min_bedrooms === 0 ? t("studio+") : t("{n}+ bd", { n: q.min_bedrooms }));
   if (q.min_size != null) parts.push(`≥ ${q.min_size} m²`);
-  if (q.furnished != null) parts.push(q.furnished ? "furnished" : "unfurnished");
-  if (q.elevator) parts.push("lift");
-  parts.push(q.areas && q.areas.length ? q.areas.join(", ") : "all Barcelona");
-  if (q.sources && q.sources.length) parts.push(`from ${q.sources.join(", ")}`);
+  if (q.furnished != null) parts.push(q.furnished ? t("furnished") : t("unfurnished"));
+  if (q.elevator) parts.push(t("lift"));
+  parts.push(q.areas && q.areas.length ? q.areas.join(", ") : t("all Barcelona"));
+  if (q.sources && q.sources.length) parts.push(t("from {list}", { list: q.sources.join(", ") }));
   return parts.join(" · ");
 }
 
@@ -817,7 +1149,7 @@ async function runSearch() {
     state.results = results;
     state.byId = new Map(results.map((l) => [l.id, l]));
   } catch (e) {
-    if (seq === state.searchSeq) toast(`Search failed: ${e.message}`, true);
+    if (seq === state.searchSeq) toast(t("Search failed: {msg}", { msg: e.message }), true);
   } finally {
     if (seq === state.searchSeq) { state.loading = false; renderResults(); }
   }
@@ -826,26 +1158,27 @@ async function runSearch() {
 async function fetchFromSources() {
   const btn = $("#refresh-btn");
   if (!state.meta.sources.length) {
-    toast("No sources configured. Add Idealista API keys to .env or agencies to agencies.json, then restart.", true);
+    toast(t("No sources configured. Add Idealista API keys to .env or agencies to agencies.json, then restart."), true);
     return;
   }
   btn.disabled = true;
   btn.querySelector("svg").classList.add("spin");
-  btn.querySelector("span").textContent = "Fetching…";
+  btn.querySelector("span").textContent = t("Fetching…");
   try {
     const r = await api("/refresh", { method: "POST", body: toQuery() });
     const lines = Object.entries(r.sources).filter(([n]) => !n.startsWith("_")).map(([n, s]) =>
-      s.error ? `${n}: failed (${s.error})` : `${n}: ${s.fetched} found, ${s.new} new${s.price_changed ? `, ${s.price_changed} price changes` : ""}`);
+      s.error ? t("{source}: failed ({error})", { source: n, error: s.error })
+        : t("{source}: {found} found, {new} new", { source: n, found: s.fetched, new: s.new }) + (s.price_changed ? t(", {n} price changes", { n: s.price_changed }) : ""));
     const failed = Object.values(r.sources).some((s) => s.error);
-    toast(lines.join("\n") || "Done", failed);
+    toast(lines.join("\n") || t("Done"), failed);
     await runSearch();
     try { state.meta = await api("/meta"); renderUpdatedNote(); } catch { /* note is cosmetic */ }
   } catch (e) {
-    toast(`Fetching failed: ${e.message}`, true);
+    toast(t("Fetching failed: {msg}", { msg: e.message }), true);
   } finally {
     btn.disabled = false;
     btn.querySelector("svg").classList.remove("spin");
-    btn.querySelector("span").textContent = "Fetch new listings";
+    btn.querySelector("span").textContent = t("Fetch new listings");
   }
 }
 
@@ -857,19 +1190,19 @@ function renderResults() {
     return;
   }
   const list = clientFilter(state.results);
-  $("#result-count").textContent = state.loading ? "updating…" : `${list.length} ${list.length === 1 ? "flat" : "flats"}`;
+  $("#result-count").textContent = state.loading ? t("updating…") : tn(list.length, "{n} flat", "{n} flats");
   if (!list.length) {
     const noSources = !state.meta.sources.length;
     const anyFilter = activeFilterList().length > 0;
     box.replaceChildren(h("div", { class: "empty" },
-      h("h3", null, noSources ? "No sources configured yet" : anyFilter ? "Nothing matches these filters" : "No listings yet"),
-      h("p", null, noSources
+      h("h3", null, t(noSources ? "No sources configured yet" : anyFilter ? "Nothing matches these filters" : "No listings yet")),
+      h("p", null, t(noSources
         ? "Add your Idealista API keys to .env and/or agency sites to agencies.json, restart the server, then fetch listings."
         : anyFilter ? "Try widening the price range or adding more areas. Listings with unknown price or size don't pass those filters."
         : PUBLIC() ? "Listings are being collected from the agencies. Check back in a few minutes."
-        : "Fetch listings from your sources to get started."),
-      anyFilter ? h("button", { class: "btn", onclick: () => $("#clear-filters").click() }, "Clear filters")
-        : !noSources && !PUBLIC() ? h("button", { class: "btn primary", onclick: fetchFromSources }, "Fetch new listings") : null));
+        : "Fetch listings from your sources to get started.")),
+      anyFilter ? h("button", { class: "btn", onclick: () => $("#clear-filters").click() }, t("Clear filters"))
+        : !noSources && !PUBLIC() ? h("button", { class: "btn primary", onclick: fetchFromSources }, t("Fetch new listings")) : null));
     return;
   }
   box.replaceChildren(h("div", { class: "grid" }, list.map(card)));
@@ -889,24 +1222,27 @@ function card(l) {
       img ? h("img", { src: img, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.replaceWith(h("div", { class: "ph" }, svgIcon(ICON.home))) })
           : h("div", { class: "ph" }, svgIcon(ICON.home)),
       h("div", { class: "badges" },
-        isNew(l) ? h("span", { class: "badge new" }, "New") : null,
+        isNew(l) ? h("span", { class: "badge new" }, t("New")) : null,
         drop ? h("span", { class: "badge drop" }, `↓ ${eur(drop)}`) : null,
-        l.also_listed_on && l.also_listed_on.length ? h("span", { class: "badge" }, `${l.also_listed_on.length + 1} sites`) : null)),
+        l.also_listed_on && l.also_listed_on.length ? h("span", { class: "badge" }, t("{n} sites", { n: l.also_listed_on.length + 1 })) : null)),
     h("div", { class: "card-body" },
       h("div", { class: "price-row" },
-        h("div", { class: "price num" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " /month") : null),
+        h("div", { class: "price num" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " " + t("/month")) : null),
         h("span", { class: `age ${age.cls}`, title: age.title }, age.text)),
       h("div", { class: "facts num" },
         l.size_m2 ? h("span", null, `${num(l.size_m2)} m²`) : null,
         bedsLabel(l.bedrooms) ? h("span", null, bedsLabel(l.bedrooms)) : null,
-        l.bathrooms ? h("span", null, `${l.bathrooms} ba`) : null,
-        l.elevator ? h("span", { class: "muted" }, "Lift") : null),
+        l.bathrooms ? h("span", null, t("{n} ba", { n: l.bathrooms })) : null,
+        l.elevator ? h("span", { class: "muted" }, t("Lift")) : null),
       h("div", { class: "loc" }, where),
       l.title ? h("div", { class: "card-title" }, l.title) : null,
       h("div", { class: "card-foot" },
         h("span", { class: "src" }, l.source),
-        d != null && d <= -5 ? h("span", { class: "deal good", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${-d}% below area €/m²`) : null,
-        d != null && d >= 15 ? h("span", { class: "deal high", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${d}% above area`) : null)));
+        d != null && d <= -5 ? h("span", { class: "deal good", title: dealTitle(l) }, t("{pct}% below area €/m²", { pct: -d })) : null,
+        d != null && d >= 15 ? h("span", { class: "deal high", title: dealTitle(l) }, t("{pct}% above area", { pct: d })) : null)));
+}
+function dealTitle(l) {
+  return t("{eur} €/m² vs district median {median}", { eur: num(l.eur_per_m2), median: num(l.district_median_eur_per_m2) });
 }
 
 // ---------------------------------------------------------------- listing drawer
@@ -929,59 +1265,62 @@ async function openListing(id) {
   const existing = PUBLIC() ? [] : (await api("/inquiries").catch(() => [])).filter((i) => i.listing_id === l.id && i.status !== "cancelled");
 
   const stats = [
-    ["Price", `${eur(l.price)}${l.operation === "rent" && l.price != null ? "/mo" : ""}`],
-    ["Size", l.size_m2 ? `${num(l.size_m2)} m²` : "—"],
-    ["Bedrooms", l.bedrooms == null ? "—" : l.bedrooms === 0 ? "Studio" : l.bedrooms],
-    ["Bathrooms", l.bathrooms ?? "—"],
+    [t("Price"), `${eur(l.price)}${l.operation === "rent" && l.price != null ? t("/mo") : ""}`],
+    [t("Size"), l.size_m2 ? `${num(l.size_m2)} m²` : "—"],
+    [t("Bedrooms"), l.bedrooms == null ? "—" : l.bedrooms === 0 ? t("Studio") : l.bedrooms],
+    [t("Bathrooms"), l.bathrooms ?? "—"],
     ["€/m²", l.eur_per_m2 ? num(l.eur_per_m2) : "—"],
-    ["Area median", l.district_median_eur_per_m2 ? `${num(l.district_median_eur_per_m2)} €/m²` : "—"],
+    [t("Area median"), l.district_median_eur_per_m2 ? `${num(l.district_median_eur_per_m2)} €/m²` : "—"],
   ];
+  const yesNo = (v) => t(v == null ? "Unknown" : v ? "Yes" : "No");
   const features = [
-    ["Area", [l.neighborhood, l.district].filter(Boolean).join(", ") || "—"],
-    ["Address", l.address || "—"],
-    ["Floor", l.floor || "—"],
-    ["Lift", l.elevator == null ? "Unknown" : l.elevator ? "Yes" : "No"],
-    ["Furnished", l.furnished == null ? "Unknown" : l.furnished ? "Yes" : "No"],
-    ["Published", l.published_at ? `${dateFmt.format(new Date(l.published_at))} (${dayAgo(l.published_at)})` : "Not given by source"],
-    ["First seen", `${fmtDT(l.first_seen)} (${ago(l.first_seen)})`],
-    ["Last seen", ago(l.last_seen)],
+    [t("Area"), [l.neighborhood, l.district].filter(Boolean).join(", ") || "—"],
+    [t("Address"), l.address || "—"],
+    [t("Floor"), l.floor || "—"],
+    [t("Lift"), yesNo(l.elevator)],
+    [t("Furnished"), yesNo(l.furnished)],
+    [t("Published"), l.published_at ? `${dateFmt.format(new Date(l.published_at))} (${dayAgo(l.published_at)})` : t("Not given by source")],
+    [t("First seen"), `${fmtDT(l.first_seen)} (${ago(l.first_seen)})`],
+    [t("Last seen"), ago(l.last_seen)],
   ];
   const contact = [
-    l.agency_name ? ["Advertiser", l.agency_name] : null,
-    l.contact_phone ? ["Phone", h("a", { href: `tel:${l.contact_phone.replace(/[^\d+]/g, "")}` }, l.contact_phone)] : null,
-    l.contact_email ? ["Email", h("a", { href: `mailto:${l.contact_email}` }, l.contact_email)] : null,
+    l.agency_name ? [t("Advertiser"), l.agency_name] : null,
+    l.contact_phone ? [t("Phone"), h("a", { href: `tel:${l.contact_phone.replace(/[^\d+]/g, "")}` }, l.contact_phone)] : null,
+    l.contact_email ? [t("Email"), h("a", { href: `mailto:${l.contact_email}` }, l.contact_email)] : null,
   ].filter(Boolean);
 
   dlg.replaceChildren(
     h("div", { class: "drawer-head" },
-      h("div", { class: "grow" }, l.title || l.address || "Listing"),
-      ext ? h("a", { class: "btn sm", href: ext, target: "_blank", rel: "noopener noreferrer" }, "Open on ", l.source, " ", svgIcon(ICON.ext)) : null,
-      h("button", { class: "btn ghost sm", "aria-label": "Close", onclick: () => dlg.close() }, svgIcon(ICON.close))),
+      h("div", { class: "grow" }, l.title || l.address || t("Listing")),
+      ext ? h("a", { class: "btn sm", href: ext, target: "_blank", rel: "noopener noreferrer" }, t("Open on {source}", { source: l.source }), " ", svgIcon(ICON.ext)) : null,
+      h("button", { class: "btn ghost sm", "aria-label": t("Close"), onclick: () => dlg.close() }, svgIcon(ICON.close))),
     h("div", { class: "drawer-body" },
       h("div", { class: "gallery" }, imgs.length
         ? imgs.map((src) => h("img", { src, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }))
         : h("div", { class: "ph" }, svgIcon(ICON.home))),
       h("div", null,
-        h("div", { class: "price num", style: "font-size:24px" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " /month") : null),
+        h("div", { class: "price num", style: "font-size:24px" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " " + t("/month")) : null),
         d != null ? h("div", { class: "muted", style: "margin-top:2px" },
-          d < 0 ? `${-d}% cheaper per m² than the ${l.district} median` : d > 0 ? `${d}% more per m² than the ${l.district} median` : `In line with the ${l.district} median`) : null),
+          d < 0 ? t("{pct}% cheaper per m² than the {district} median", { pct: -d, district: l.district })
+            : d > 0 ? t("{pct}% more per m² than the {district} median", { pct: d, district: l.district })
+            : t("In line with the {district} median", { district: l.district })) : null),
       h("div", { class: "stats num" }, stats.map(([k, v]) => h("div", { class: "stat" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v)))),
-      (l.price_history || []).length > 1 ? h("section", { class: "block" }, h("h3", null, "Price history"), sparkline(l.price_history),
+      (l.price_history || []).length > 1 ? h("section", { class: "block" }, h("h3", null, t("Price history")), sparkline(l.price_history),
         h("div", { class: "muted num", style: "font-size:12.5px" }, l.price_history.map((p) => `${dateFmt.format(new Date(p.seen_at))}: ${eur(p.price)}`).join("  →  "))) : null,
-      h("section", { class: "block" }, h("h3", null, "Details"), h("dl", { class: "kv" }, features.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]))),
-      descEl ? h("section", { class: "block" }, h("h3", null, "Description"), descEl,
-        h("button", { class: "btn ghost sm", style: "margin-top:6px", onclick: (e) => { descEl.classList.toggle("clamp"); e.target.textContent = descEl.classList.contains("clamp") ? "Show more" : "Show less"; } }, "Show more")) : null,
-      l.also_listed_on && l.also_listed_on.length ? h("section", { class: "block" }, h("h3", null, "Also listed on"),
+      h("section", { class: "block" }, h("h3", null, t("Details")), h("dl", { class: "kv" }, features.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]))),
+      descEl ? h("section", { class: "block" }, h("h3", null, t("Description")), descEl,
+        h("button", { class: "btn ghost sm", style: "margin-top:6px", onclick: (e) => { descEl.classList.toggle("clamp"); e.target.textContent = t(descEl.classList.contains("clamp") ? "Show more" : "Show less"); } }, t("Show more"))) : null,
+      l.also_listed_on && l.also_listed_on.length ? h("section", { class: "block" }, h("h3", null, t("Also listed on")),
         h("div", { class: "links" }, l.also_listed_on.map((o) => {
           const u = safeUrl(o.url);
           return h(u ? "a" : "div", { href: u, target: "_blank", rel: "noopener noreferrer", class: u ? null : "muted" }, h("span", null, o.source), h("span", { class: "num" }, eur(o.price)));
         }))) : null,
-      h("section", { class: "block" }, h("h3", null, "Contact"),
+      h("section", { class: "block" }, h("h3", null, t("Contact")),
         contact.length ? h("dl", { class: "kv" }, contact.map(([k, v]) => [h("dt", null, k), h("dd", null, v)])) : null,
         ext ? h("a", { class: "btn primary", style: "margin-top:12px", href: ext, target: "_blank", rel: "noopener noreferrer" },
-          `Contact ${l.agency_name || l.source} on its listing page `, svgIcon(ICON.ext)) : null),
+          t("Contact {name} on its listing page", { name: l.agency_name || l.source }), " ", svgIcon(ICON.ext)) : null),
       PUBLIC() ? null : h("section", { class: "block", id: "composer" },
-        h("h3", null, existing.length ? "Your inquiry" : "Request a visit"),
+        h("h3", null, t(existing.length ? "Your inquiry" : "Request a visit")),
         existing.length ? h("div", { class: "list" }, existing.map((i) => inquiryEditor(i, l))) : composer(l))));
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
@@ -996,7 +1335,7 @@ function sparkline(history) {
   const pts = prices.map((p, i) => [P + (i * (W - 2 * P)) / (prices.length - 1), H - P - ((p - lo) / span) * (H - 2 * P)]);
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "spark");
-  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `Price went from ${eur(prices[0])} to ${eur(prices.at(-1))}`);
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", t("Price went from {from} to {to}", { from: eur(prices[0]), to: eur(prices.at(-1)) }));
   const path = document.createElementNS(NS, "path");
   path.setAttribute("class", "line");
   path.setAttribute("d", pts.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(" "));
@@ -1021,25 +1360,25 @@ function composer(listing) {
   const profileIncomplete = !state.profile || !state.profile.full_name || !(state.profile.email || state.profile.phone);
   const slotsBox = h("div", { class: "slots" });
   const addSlot = (start = "") => {
-    const s = h("input", { type: "datetime-local", value: start, "aria-label": "From" });
-    const e = h("input", { type: "datetime-local", value: endOf(start), "aria-label": "Until" });
+    const s = h("input", { type: "datetime-local", value: start, "aria-label": t("From") });
+    const e = h("input", { type: "datetime-local", value: endOf(start), "aria-label": t("Until") });
     s.addEventListener("change", () => { if (!e.value && s.value) e.value = endOf(s.value); });
     const row = h("div", { class: "slot" }, s, h("span", { class: "dash muted" }, "–"), e,
-      h("button", { class: "btn ghost sm", type: "button", "aria-label": "Remove slot", onclick: () => row.remove() }, svgIcon(ICON.close)));
+      h("button", { class: "btn ghost sm", type: "button", "aria-label": t("Remove slot"), onclick: () => row.remove() }, svgIcon(ICON.close)));
     slotsBox.append(row);
   };
   addSlot(nextSlotDefault(1)); addSlot(nextSlotDefault(2));
-  const lang = h("select", { "aria-label": "Language" }, h("option", { value: "es" }, "Español"), h("option", { value: "ca" }, "Català"), h("option", { value: "en" }, "English"));
-  const note = h("textarea", { placeholder: "Optional personal note to add to the message", rows: "2" });
-  const recipient = h("input", { type: "email", value: listing.contact_email || "", placeholder: "agency@example.com (optional)" });
+  const lang = h("select", { "aria-label": t("Message language") }, h("option", { value: "es" }, "Español"), h("option", { value: "ca" }, "Català"), h("option", { value: "en" }, "English"));
+  const note = h("textarea", { placeholder: t("Optional personal note to add to the message"), rows: "2" });
+  const recipient = h("input", { type: "email", value: listing.contact_email || "", placeholder: t("agency@example.com (optional)") });
 
   append(wrap, 
-    profileIncomplete ? h("div", { class: "notice warn" }, "Your profile is incomplete. You can draft a message now, but you need a name and an email or phone before sending. ",
-      h("a", { href: "#profile", onclick: () => $("#drawer").close() }, "Fill in your profile →")) : null,
-    h("div", { class: "row2" }, h("label", { class: "field" }, h("span", null, "Language"), lang), h("label", { class: "field" }, h("span", null, "Agency email"), recipient)),
-    h("div", { class: "field" }, h("span", { class: "muted", style: "font-weight:500;font-size:13px" }, "When can you visit?"), slotsBox,
-      h("div", null, h("button", { class: "btn ghost sm", type: "button", onclick: () => addSlot() }, "+ Add time slot"))),
-    h("label", { class: "field" }, h("span", null, "Note"), note),
+    profileIncomplete ? h("div", { class: "notice warn" }, t("Your profile is incomplete. You can draft a message now, but you need a name and an email or phone before sending."), " ",
+      h("a", { href: "#profile", onclick: () => $("#drawer").close() }, t("Fill in your profile →"))) : null,
+    h("div", { class: "row2" }, h("label", { class: "field" }, h("span", null, t("Message language")), lang), h("label", { class: "field" }, h("span", null, t("Agency email")), recipient)),
+    h("div", { class: "field" }, h("span", { class: "muted", style: "font-weight:500;font-size:13px" }, t("When can you visit?")), slotsBox,
+      h("div", null, h("button", { class: "btn ghost sm", type: "button", onclick: () => addSlot() }, t("+ Add time slot")))),
+    h("label", { class: "field" }, h("span", null, t("Note")), note),
     h("div", { class: "actions" }, h("button", { class: "btn primary", type: "button", onclick: async (ev) => {
       ev.target.disabled = true;
       const visit_slots = $$(".slot", slotsBox).map((row) => {
@@ -1050,11 +1389,11 @@ function composer(listing) {
         const inq = await api("/inquiries", { method: "POST", body: {
           listing_id: listing.id, language: lang.value, visit_slots, custom_note: note.value || null, recipient: recipient.value.trim() || null,
         } });
-        toast("Draft created. Review it, then send.");
+        toast(t("Draft created. Review it, then send."));
         wrap.replaceWith(inquiryEditor(inq, listing));
         refreshInquiryCount();
       } catch (e) { toast(e.message, true); ev.target.disabled = false; }
-    } }, "Draft message")));
+    } }, t("Draft message"))));
   return wrap;
 }
 
@@ -1062,20 +1401,20 @@ function composer(listing) {
 function inquiryEditor(inq, listing, onChange) {
   const box = h("div", { class: "panel" });
   const rerender = (updated) => { const fresh = inquiryEditor(updated, listing, onChange); box.replaceWith(fresh); onChange && onChange(updated); refreshInquiryCount(); };
-  const header = h("div", { class: "actions" }, h("span", { class: `status s-${inq.status}` }, STATUS_LABEL[inq.status]),
-    h("span", { class: "muted", style: "font-size:13px" }, inq.recipient ? `to ${inq.recipient}` : "no email: send through the website"));
+  const header = h("div", { class: "actions" }, h("span", { class: `status s-${inq.status}` }, statusLabel(inq.status)),
+    h("span", { class: "muted", style: "font-size:13px" }, inq.recipient ? t("to {recipient}", { recipient: inq.recipient }) : t("no email: send through the website")));
 
   if (inq.status === "draft") {
     const msg = h("textarea", { rows: "14", value: inq.message });
-    const rcpt = h("input", { type: "email", value: inq.recipient || "", placeholder: "agency@example.com" });
+    const rcpt = h("input", { type: "email", value: inq.recipient || "", placeholder: t("agency@example.com") });
     const willEmail = () => rcpt.value.trim() && state.meta.email_configured;
     const sendLabel = h("span", null);
-    const updateLabel = () => { sendLabel.textContent = willEmail() ? "Send email" : "Send manually"; };
+    const updateLabel = () => { sendLabel.textContent = t(willEmail() ? "Send email" : "Send manually"); };
     rcpt.addEventListener("input", updateLabel); updateLabel();
     append(box, header,
-      h("label", { class: "field" }, h("span", null, "Recipient"), rcpt),
-      h("label", { class: "field" }, h("span", null, `Subject: ${inq.subject}`), msg),
-      !state.meta.email_configured ? h("div", { class: "notice info" }, "Email isn't set up (SMTP_* in .env), so you'll copy the message into the agency's contact form yourself.") : null,
+      h("label", { class: "field" }, h("span", null, t("Recipient")), rcpt),
+      h("label", { class: "field" }, h("span", null, t("Subject: {subject}", { subject: inq.subject })), msg),
+      !state.meta.email_configured ? h("div", { class: "notice info" }, t("Email isn't set up (SMTP_* in .env), so you'll copy the message into the agency's contact form yourself.")) : null,
       h("div", { class: "actions" },
         h("button", { class: "btn primary", onclick: async (ev) => {
           ev.target.disabled = true;
@@ -1084,15 +1423,15 @@ function inquiryEditor(inq, listing, onChange) {
               await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { message: msg.value, recipient: rcpt.value.trim() } });
             }
             const sent = await api(`/inquiries/${inq.id}/send`, { method: "POST" });
-            toast(sent.status === "sent" ? `Emailed ${sent.recipient}` : "Ready: copy the message and paste it into the listing's contact form.");
+            toast(sent.status === "sent" ? t("Emailed {recipient}", { recipient: sent.recipient }) : t("Ready: copy the message and paste it into the listing's contact form."));
             rerender(sent);
           } catch (e) { toast(e.message, true); ev.target.disabled = false; }
         } }, svgIcon(ICON.send), sendLabel),
         h("button", { class: "btn", onclick: async () => {
-          try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { message: msg.value, recipient: rcpt.value.trim() } })); toast("Draft saved"); }
+          try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { message: msg.value, recipient: rcpt.value.trim() } })); toast(t("Draft saved")); }
           catch (e) { toast(e.message, true); }
-        } }, "Save draft"),
-        h("button", { class: "btn ghost danger", onclick: () => transition(inq, "cancelled", rerender) }, "Discard")));
+        } }, t("Save draft")),
+        h("button", { class: "btn ghost danger", onclick: () => transition(inq, "cancelled", rerender) }, t("Discard"))));
     return box;
   }
 
@@ -1102,43 +1441,43 @@ function inquiryEditor(inq, listing, onChange) {
 
   append(box, header);
   if (inq.status === "manual_pending") {
-    append(box, h("div", { class: "notice warn" }, "Paste this message into the contact form on the listing page, then mark it as sent."),
+    append(box, h("div", { class: "notice warn" }, t("Paste this message into the contact form on the listing page, then mark it as sent.")),
       h("div", { class: "actions" },
         h("button", { class: "btn primary", onclick: async () => {
-          try { await navigator.clipboard.writeText(inq.message); toast("Message copied"); } catch { toast("Couldn't copy: select the text below instead", true); }
-        } }, svgIcon(ICON.copy), "Copy message"),
-        contactUrl ? h("a", { class: "btn", href: contactUrl, target: "_blank", rel: "noopener noreferrer" }, "Open listing ", svgIcon(ICON.ext)) : null));
+          try { await navigator.clipboard.writeText(inq.message); toast(t("Message copied")); } catch { toast(t("Couldn't copy: select the text below instead"), true); }
+        } }, svgIcon(ICON.copy), t("Copy message")),
+        contactUrl ? h("a", { class: "btn", href: contactUrl, target: "_blank", rel: "noopener noreferrer" }, t("Open listing"), " ", svgIcon(ICON.ext)) : null));
   }
   if (inq.visit_at) {
-    append(box, h("div", { class: "actions" }, h("strong", null, `Visit: ${fmtDT(inq.visit_at)}`),
-      h("a", { class: "btn sm", href: `/inquiries/${inq.id}/visit.ics`, download: `visit-${inq.id}.ics` }, svgIcon(ICON.cal), "Add to calendar")));
+    append(box, h("div", { class: "actions" }, h("strong", null, t("Visit: {when}", { when: fmtDT(inq.visit_at) })),
+      h("a", { class: "btn sm", href: `/inquiries/${inq.id}/visit.ics`, download: `visit-${inq.id}.ics` }, svgIcon(ICON.cal), t("Add to calendar"))));
   }
   if (canSchedule) {
-    const when = h("input", { type: "datetime-local", value: inq.visit_at ? inq.visit_at.slice(0, 16) : "", style: "width:auto", "aria-label": "Visit date and time" });
+    const when = h("input", { type: "datetime-local", value: inq.visit_at ? inq.visit_at.slice(0, 16) : "", style: "width:auto", "aria-label": t("Visit date and time") });
     append(box, h("div", { class: "actions" }, when, h("button", { class: "btn", onclick: async () => {
-      if (!when.value) { toast("Pick the visit date and time first", true); return; }
-      try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { visit_at: when.value, status: "visit_scheduled" } })); toast("Visit scheduled"); }
+      if (!when.value) { toast(t("Pick the visit date and time first"), true); return; }
+      try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { visit_at: when.value, status: "visit_scheduled" } })); toast(t("Visit scheduled")); }
       catch (e) { toast(e.message, true); }
-    } }, svgIcon(ICON.cal), inq.status === "visit_scheduled" ? "Reschedule" : "Schedule visit")));
+    } }, svgIcon(ICON.cal), t(inq.status === "visit_scheduled" ? "Reschedule" : "Schedule visit"))));
   }
   const buttons = transitions.filter((s) => s !== "visit_scheduled");
   if (buttons.length) {
     append(box, h("div", { class: "actions" }, buttons.map((s) =>
-      h("button", { class: "btn sm" + (s === "cancelled" || s === "rejected" ? " ghost danger" : ""), onclick: () => transition(inq, s, rerender) }, ACTION_LABEL[s]))));
+      h("button", { class: "btn sm" + (s === "cancelled" || s === "rejected" ? " ghost danger" : ""), onclick: () => transition(inq, s, rerender) }, actionLabel(s)))));
   }
-  const noteInput = h("input", { type: "text", placeholder: "Add a note (e.g. 'Marta from the agency called')" });
+  const noteInput = h("input", { type: "text", placeholder: t("Add a note (e.g. 'Marta from the agency called')") });
   append(box, h("div", { class: "actions" }, h("div", { style: "flex:1;min-width:180px" }, noteInput), h("button", { class: "btn sm", onclick: async () => {
     if (!noteInput.value.trim()) return;
     try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { note: noteInput.value.trim() } })); } catch (e) { toast(e.message, true); }
-  } }, "Add note")));
+  } }, t("Add note"))));
   if (inq.notes) append(box, h("div", { class: "desc", style: "font-size:13px" }, inq.notes));
-  append(box, h("details", null, h("summary", null, "Message & history"), h("pre", { class: "msg" }, inq.message),
-    h("div", { class: "timeline" }, inq.events.map((e) => h("div", null, `${fmtDT(e.at)} · ${STATUS_LABEL[e.status]}${e.note ? ` · ${e.note}` : ""}`)))));
+  append(box, h("details", null, h("summary", null, t("Message & history")), h("pre", { class: "msg" }, inq.message),
+    h("div", { class: "timeline" }, inq.events.map((e) => h("div", null, `${fmtDT(e.at)} · ${statusLabel(e.status)}${e.note ? ` · ${e.note}` : ""}`)))));
   return box;
 }
 
 async function transition(inq, status, rerender) {
-  if ((status === "cancelled" || status === "rejected") && !confirm(`Mark this inquiry as ${STATUS_LABEL[status].toLowerCase()}? This can't be undone.`)) return;
+  if ((status === "cancelled" || status === "rejected") && !confirm(t("Mark this inquiry as {status}? This can't be undone.", { status: statusLabel(status).toLowerCase() }))) return;
   try { rerender(await api(`/inquiries/${inq.id}`, { method: "PATCH", body: { status } })); }
   catch (e) { toast(e.message, true); }
 }
@@ -1150,17 +1489,17 @@ async function renderInquiries() {
   let all;
   try { all = await api("/inquiries"); } catch (e) { toast(e.message, true); return; }
   const counts = all.reduce((m, i) => ((m[i.status] = (m[i.status] || 0) + 1), m), {});
-  const groups = [["active", "Active", all.filter((i) => ACTIVE.includes(i.status)).length], ["all", "All", all.length],
-    ...Object.keys(STATUS_LABEL).filter((s) => counts[s]).map((s) => [s, STATUS_LABEL[s], counts[s]])];
+  const groups = [["active", t("Active"), all.filter((i) => ACTIVE.includes(i.status)).length], ["all", t("All"), all.length],
+    ...Object.keys(STATUS_LABEL).filter((s) => counts[s]).map((s) => [s, statusLabel(s), counts[s]])];
   $("#inq-pipeline").replaceChildren(...groups.map(([k, label, n]) =>
     h("button", { class: "chip", "aria-pressed": String(inqFilter === k), onclick: () => { inqFilter = k; renderInquiries(); } }, label, h("span", { class: "n" }, n))));
 
   const shown = all.filter((i) => inqFilter === "all" || (inqFilter === "active" ? ACTIVE.includes(i.status) : i.status === inqFilter));
   const list = $("#inq-list");
   if (!shown.length) {
-    list.replaceChildren(h("div", { class: "empty" }, h("h3", null, all.length ? "Nothing here" : "No inquiries yet"),
-      h("p", null, "Open a flat from the search and use “Request a visit” to draft your first message."),
-      h("button", { class: "btn", onclick: () => go("search") }, "Go to search")));
+    list.replaceChildren(h("div", { class: "empty" }, h("h3", null, t(all.length ? "Nothing here" : "No inquiries yet")),
+      h("p", null, t("Open a flat from the search and use “Request a visit” to draft your first message.")),
+      h("button", { class: "btn", onclick: () => go("search") }, t("Go to search"))));
     return;
   }
   const listings = await Promise.all(shown.map((i) => getListing(i.listing_id).catch(() => null)));
@@ -1169,10 +1508,10 @@ async function renderInquiries() {
     return h("div", { class: "item" },
       h("div", { class: "item-head" },
         h("div", { class: "grow" },
-          h("div", { class: "item-title" }, l ? (l.title || l.address || "Listing") : `Listing #${inq.listing_id}`),
+          h("div", { class: "item-title" }, l ? (l.title || l.address || t("Listing")) : t("Listing #{id}", { id: inq.listing_id })),
           h("div", { class: "item-sub num" }, l ? [eur(l.price), l.size_m2 ? `${num(l.size_m2)} m²` : null, bedsLabel(l.bedrooms), l.neighborhood || l.district, l.source].filter(Boolean).join(" · ") : "",
-            ` · started ${ago(inq.created_at)}`)),
-        l ? h("button", { class: "btn sm", onclick: () => openListing(l.id) }, "View flat") : null),
+            t(" · started {when}", { when: ago(inq.created_at) }))),
+        l ? h("button", { class: "btn sm", onclick: () => openListing(l.id) }, t("View flat")) : null),
       inquiryEditor(inq, l || { id: inq.listing_id }, () => renderInquiries()));
   }));
 }
@@ -1180,7 +1519,7 @@ async function refreshInquiryCount() {
   try {
     const all = await api("/inquiries");
     const n = all.filter((i) => ["draft", "manual_pending", "replied", "visit_scheduled"].includes(i.status)).length;
-    const el = $("#inq-count"); el.hidden = !n; el.textContent = n; el.title = `${n} need your attention`;
+    const el = $("#inq-count"); el.hidden = !n; el.textContent = n; el.title = tn(n, "{n} needs your attention", "{n} need your attention");
   } catch { /* non-critical */ }
 }
 
@@ -1191,37 +1530,37 @@ async function renderSaved() {
   try { searches = await api("/searches"); } catch (e) { toast(e.message, true); return; }
   const list = $("#saved-list");
   if (!searches.length) {
-    list.replaceChildren(h("div", { class: "empty" }, h("h3", null, "No saved searches"),
-      h("p", null, "Set your filters in Search, then save them here to get alerts when new flats appear.")));
+    list.replaceChildren(h("div", { class: "empty" }, h("h3", null, t("No saved searches")),
+      h("p", null, t("Set your filters in Search, then save them here to get alerts when new flats appear."))));
     return;
   }
   list.replaceChildren(...searches.map((s) => {
-    const channels = [s.notify.email && `email ${s.notify.email}`, s.notify.telegram_chat_id && "Telegram", s.notify.webhook_url && "webhook"].filter(Boolean);
+    const channels = [s.notify.email && t("email {address}", { address: s.notify.email }), s.notify.telegram_chat_id && "Telegram", s.notify.webhook_url && t("webhook")].filter(Boolean);
     const runBtn = h("button", { class: "btn sm", onclick: async () => {
       runBtn.disabled = true; runBtn.querySelector("svg").classList.add("spin");
       try {
         const fresh = await api(`/searches/${s.id}/run`, { method: "POST" });
-        toast(fresh.length ? `${fresh.length} new ${fresh.length === 1 ? "match" : "matches"}${channels.length ? " (alert sent)" : ""}` : "No new matches");
+        toast(fresh.length ? tn(fresh.length, "{n} new match", "{n} new matches") + (channels.length ? t(" (alert sent)") : "") : t("No new matches"));
         renderSaved();
       } catch (e) { toast(e.message, true); runBtn.disabled = false; runBtn.querySelector("svg").classList.remove("spin"); }
-    } }, svgIcon(ICON.play), "Run now");
+    } }, svgIcon(ICON.play), t("Run now"));
     return h("div", { class: "item" },
       h("div", { class: "item-head" },
         h("div", { class: "grow" },
           h("div", { class: "item-title" }, s.name),
           h("div", { class: "item-sub" }, summarize(s.query)),
-          h("div", { class: "item-sub" }, channels.length ? `Alerts: ${channels.join(", ")}` : "No alert channel set: matches only show when you run it",
-            ` · last run ${s.last_run_at ? ago(s.last_run_at) : "never"}`))),
+          h("div", { class: "item-sub" }, channels.length ? t("Alerts: {list}", { list: channels.join(", ") }) : t("No alert channel set: matches only show when you run it"),
+            t(" · last run {when}", { when: s.last_run_at ? ago(s.last_run_at) : t("never") })))),
       h("div", { class: "actions" },
         h("button", { class: "btn sm", onclick: () => {
           state.filters = { ...structuredClone(DEFAULTS), ...s.query, sources: s.query.sources || [], elevator: !!s.query.elevator };
           syncFilterUI(); go("search"); onFiltersChanged();
-        } }, "Show results"),
+        } }, t("Show results")),
         runBtn,
         h("button", { class: "btn sm ghost danger", onclick: async () => {
-          if (!confirm(`Delete “${s.name}”?`)) return;
+          if (!confirm(t("Delete “{name}”?", { name: s.name }))) return;
           try { await api(`/searches/${s.id}`, { method: "DELETE" }); renderSaved(); } catch (e) { toast(e.message, true); }
-        } }, svgIcon(ICON.trash), "Delete")));
+        } }, svgIcon(ICON.trash), t("Delete"))));
   }));
 }
 $("#saved-form").addEventListener("submit", async (e) => {
@@ -1230,7 +1569,7 @@ $("#saved-form").addEventListener("submit", async (e) => {
   try {
     await api("/searches", { method: "POST", body: { name: val("name"), query: toQuery(),
       notify: { email: val("email"), telegram_chat_id: val("telegram_chat_id"), webhook_url: val("webhook_url") } } });
-    e.target.reset(); toast("Search saved"); renderSaved();
+    e.target.reset(); toast(t("Search saved")); renderSaved();
   } catch (err) { toast(err.message, true); }
 });
 
@@ -1259,18 +1598,20 @@ $("#profile-form").addEventListener("submit", async (e) => {
     has_nie: s("has_nie") === "" ? null : s("has_nie") === "true",
     documents_ready: s("documents_ready").split(",").map((x) => x.trim()).filter(Boolean), extra: s("extra") || null,
   };
-  try { state.profile = await api("/profile", { method: "PUT", body }); toast("Profile saved"); }
+  try { state.profile = await api("/profile", { method: "PUT", body }); toast(t("Profile saved")); }
   catch (err) { toast(err.message, true); }
 });
 
 // ---------------------------------------------------------------- navigation
 const VIEWS = ["search", "saved", "inquiries", "profile"];
+let currentView = "search";
 function go(view) {
   if (location.hash !== `#${view}`) history.replaceState(null, "", location.pathname + location.search + (view === "search" ? "" : `#${view}`));
   showView(view);
 }
 function showView(view) {
   if (!VIEWS.includes(view) || (PUBLIC() && view !== "search")) view = "search";
+  currentView = view;
   for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
   $$("nav.tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"));
   openFilters(false);
@@ -1297,6 +1638,18 @@ window.addEventListener("hashchange", () => showView(location.hash.slice(1) || "
   });
 })();
 
+// language switch
+$$("#lang-switch button").forEach((b) => b.addEventListener("click", () => {
+  if (b.dataset.lang === LANG) return;
+  setLang(b.dataset.lang);
+  try { localStorage.setItem("mira-lang", LANG); } catch {}
+  // Re-render everything built in JS; the profile form is left alone so unsaved edits survive.
+  syncFilterUI(); renderResults(); renderUpdatedNote();
+  if (currentView === "saved") renderSaved();
+  if (currentView === "inquiries") renderInquiries();
+  if (!PUBLIC()) refreshInquiryCount();
+}));
+
 $("#refresh-btn").addEventListener("click", fetchFromSources);
 $("#save-search-btn").addEventListener("click", () => go("saved"));
 
@@ -1304,7 +1657,7 @@ $("#save-search-btn").addEventListener("click", () => go("saved"));
 (async function init() {
   state.filters = filtersFromURL();
   bindFilters();
-  try { state.meta = await api("/meta"); } catch (e) { toast(`Couldn't reach the server: ${e.message}`, true); }
+  try { state.meta = await api("/meta"); } catch (e) { toast(t("Couldn't reach the server: {msg}", { msg: e.message }), true); }
   barriToDistrict = {};
   for (const [d, barris] of Object.entries(state.meta.districts)) for (const b of barris) barriToDistrict[b] = d;
   $("#barris").replaceChildren(...Object.keys(barriToDistrict).sort((a, b) => a.localeCompare(b, "ca")).map((b) => h("option", { value: b }, barriToDistrict[b])));
