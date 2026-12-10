@@ -154,27 +154,44 @@ aside.filters {
 .active-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
 
 /* results */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
   cursor: pointer; display: flex; flex-direction: column; transition: box-shadow .15s, transform .15s;
 }
 .card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
-.thumb { position: relative; aspect-ratio: 16 / 10; background: var(--surface-2); overflow: hidden; }
+.thumb { position: relative; aspect-ratio: 4 / 3; background: var(--surface-2); overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slides { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.slides::-webkit-scrollbar { display: none; }
+.slides > * { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: start; position: relative; }
+.slide-btn {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; border: 0;
+  background: rgb(255 255 255 / .9); color: #1d1b19; display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .25); opacity: 0; transition: opacity .15s; z-index: 2;
+}
+.slide-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.slide-btn.prev { left: 8px; } .slide-btn.next { right: 8px; }
+.slide-btn[disabled] { visibility: hidden; }
+.card:hover .slide-btn, .card:focus-within .slide-btn { opacity: 1; }
+@media (hover: none) { .slide-btn { display: none; } }
+.dots { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; z-index: 2; pointer-events: none; }
+.dots span { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / .55); box-shadow: 0 0 2px rgb(0 0 0 / .4); transition: background .15s, transform .15s; }
+.dots span.on { background: #fff; transform: scale(1.25); }
+.slide-count { position: absolute; bottom: 8px; right: 8px; z-index: 2; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: rgb(0 0 0 / .55); color: #fff; }
 .thumb .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
 .thumb .ph svg { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 1.4; opacity: .5; }
 .badges { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 .badge { font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .15); }
 .badge.new { background: var(--accent); color: var(--accent-ink); }
 .badge.drop { background: var(--good); color: var(--surface); }
-.card-body { padding: 12px 14px 14px; display: grid; gap: 4px; }
+.card-body { padding: 14px 16px 16px; display: grid; gap: 4px; }
 .price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .age { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text); }
 .age.fresh { color: var(--good); }
 .age.stale { color: var(--warn); }
 .age.unknown { color: var(--muted); font-weight: 500; }
-.price { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+.price { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
 .price small { font-size: 13px; font-weight: 500; color: var(--muted); }
 .facts { display: flex; gap: 10px; color: var(--text); font-size: 13.5px; }
 .card-title { color: var(--muted); font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -184,7 +201,7 @@ aside.filters {
 .deal { font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 5px; }
 .deal.good { background: var(--good-soft); color: var(--good); }
 .deal.high { background: var(--warn-soft); color: var(--warn); }
-.skeleton { height: 290px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border: 1px solid var(--border); }
+.skeleton { height: 420px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border: 1px solid var(--border); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .empty { text-align: center; padding: 60px 20px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
 .empty h3 { font-size: 16px; margin-bottom: 6px; }
@@ -515,6 +532,8 @@ const ICON = {
   copy: "M8 8h12v12H8zM4 16V4h12",
   send: "M4 12l16-8-6 16-3-7z",
   play: "M7 4l13 8-13 8z",
+  left: "M15 5l-7 7 7 7",
+  right: "M9 5l7 7-7 7",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
 };
 /** Element.append, skipping null/false like h() does. */
@@ -876,7 +895,7 @@ function renderResults() {
 }
 
 function card(l) {
-  const img = safeUrl(l.images && l.images[0]);
+  const imgs = (l.images || []).map(safeUrl).filter(Boolean);
   const drop = priceDrop(l);
   const d = dealPct(l);
   const age = ageInfo(l);
@@ -886,8 +905,7 @@ function card(l) {
     onclick: () => openListing(l.id), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openListing(l.id); } },
   },
     h("div", { class: "thumb" },
-      img ? h("img", { src: img, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.replaceWith(h("div", { class: "ph" }, svgIcon(ICON.home))) })
-          : h("div", { class: "ph" }, svgIcon(ICON.home)),
+      thumbSlider(imgs),
       h("div", { class: "badges" },
         isNew(l) ? h("span", { class: "badge new" }, "New") : null,
         drop ? h("span", { class: "badge drop" }, `↓ ${eur(drop)}`) : null,
@@ -907,6 +925,41 @@ function card(l) {
         h("span", { class: "src" }, l.source),
         d != null && d <= -5 ? h("span", { class: "deal good", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${-d}% below area €/m²`) : null,
         d != null && d >= 15 ? h("span", { class: "deal high", title: `${num(l.eur_per_m2)} €/m² vs district median ${num(l.district_median_eur_per_m2)}` }, `${d}% above area`) : null)));
+}
+
+/** Swipeable photo strip for a card: scroll-snap track, arrows on hover, dots. */
+function thumbSlider(imgs) {
+  const ph = () => h("div", { class: "ph" }, svgIcon(ICON.home));
+  const photo = (src, i) => h("img", {
+    src, alt: "", loading: i === 0 ? "eager" : "lazy", decoding: "async", referrerpolicy: "no-referrer",
+    onerror: (e) => e.target.replaceWith(ph()),
+  });
+  if (!imgs.length) return ph();
+  if (imgs.length === 1) return photo(imgs[0], 0);
+  const MAX_DOTS = 7;
+  const track = h("div", { class: "slides" }, imgs.map((src, i) => h("div", null, photo(src, i))));
+  const dots = h("div", { class: "dots", "aria-hidden": "true" }, imgs.slice(0, MAX_DOTS).map(() => h("span")));
+  const count = h("span", { class: "slide-count num" });
+  const go = (dir) => (e) => {
+    e.stopPropagation();
+    track.scrollBy({ left: dir * track.clientWidth, behavior: "smooth" });
+  };
+  const prev = h("button", { class: "slide-btn prev", type: "button", "aria-label": "Previous photo", onclick: go(-1), onkeydown: (e) => e.stopPropagation() }, svgIcon(ICON.left));
+  const next = h("button", { class: "slide-btn next", type: "button", "aria-label": "Next photo", onclick: go(1), onkeydown: (e) => e.stopPropagation() }, svgIcon(ICON.right));
+  const update = () => {
+    const w = track.clientWidth || 1;
+    const i = Math.round(track.scrollLeft / w);
+    prev.disabled = i <= 0;
+    next.disabled = i >= imgs.length - 1;
+    // With many photos the dots act as a scaled position indicator.
+    const dot = imgs.length <= MAX_DOTS ? i : Math.round((i / (imgs.length - 1)) * (MAX_DOTS - 1));
+    [...dots.children].forEach((d, k) => d.classList.toggle("on", k === dot));
+    count.textContent = `${i + 1}/${imgs.length}`;
+  };
+  let raf = 0;
+  track.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
+  update();
+  return [track, prev, next, dots, count];
 }
 
 // ---------------------------------------------------------------- listing drawer
