@@ -158,3 +158,22 @@ def test_publication_date_kept_and_used_for_newest(container):
     assert db.get_listing(1).published_at == old  # earliest date wins
     db.upsert_listing(L("agency", "p2", price=1100))  # no date: falls back to first_seen (now)
     assert [l.source_id for l in svc.search(SearchQuery(sort="newest"))] == ["p2", "p1"]
+
+
+def test_public_mode_hides_personal_features(tmp_path):
+    settings = Settings(db_path=str(tmp_path / "p.db"), agencies_file=None, email_dry_run=True, public_mode=True)
+    c = Container(settings, sources=[FakeSource("agency", [L("agency", "1", price=1200, size_m2=60, bedrooms=2,
+                                                            neighborhood="Sant Antoni", contact_phone="+34 900")])])
+    asyncio.run(c.service.refresh(SearchQuery()))  # what the scheduled refresh does
+    with TestClient(create_app(c)) as client:
+        assert client.get("/").status_code == 200
+        meta = client.get("/meta").json()
+        assert meta["public_mode"] is True and meta["last_updated"]["rent"]
+        hits = client.post("/search", json={"areas": ["Eixample"]}).json()
+        assert hits[0]["contact_phone"] == "+34 900"
+        for method, path in [("get", "/profile"), ("put", "/profile"), ("get", "/inquiries"), ("post", "/inquiries"),
+                             ("get", "/searches"), ("post", "/searches"), ("post", "/refresh")]:
+            assert client.request(method.upper(), path, json={}).status_code == 404, path
+        # ?refresh=true is ignored rather than letting visitors trigger fetching
+        client.post("/search?refresh=true", json={})
+        assert c.service.sources[0].calls == 1

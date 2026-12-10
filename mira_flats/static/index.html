@@ -388,6 +388,7 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
         </button>
         <h1>Apartments</h1>
         <span class="count num" id="result-count"></span>
+        <span class="muted" id="updated-note" hidden></span>
         <span class="grow"></span>
         <select id="f-sort" aria-label="Sort by">
           <option value="newest">Newest first</option>
@@ -608,6 +609,14 @@ const state = {
   searchSeq: 0,
 };
 let barriToDistrict = {};
+const PUBLIC = () => !!state.meta.public_mode;
+function renderUpdatedNote() {
+  const ts = (state.meta.last_updated || {})[state.filters.operation];
+  const el = $("#updated-note");
+  if (!el) return;
+  el.hidden = !ts;
+  if (ts) el.textContent = `· updated ${ago(ts)}`;
+}
 
 function filtersFromURL() {
   const p = new URLSearchParams(location.search);
@@ -796,7 +805,7 @@ function openFilters(open) {
   if (open) document.body.append(h("div", { class: "scrim", onclick: () => openFilters(false) }));
 }
 
-function onFiltersChanged() { renderActiveFilters(); filtersToURL(); runSearch(); }
+function onFiltersChanged() { renderActiveFilters(); filtersToURL(); renderUpdatedNote(); runSearch(); }
 
 // ---------------------------------------------------------------- search
 async function runSearch() {
@@ -830,6 +839,7 @@ async function fetchFromSources() {
     const failed = Object.values(r.sources).some((s) => s.error);
     toast(lines.join("\n") || "Done", failed);
     await runSearch();
+    try { state.meta = await api("/meta"); renderUpdatedNote(); } catch { /* note is cosmetic */ }
   } catch (e) {
     toast(`Fetching failed: ${e.message}`, true);
   } finally {
@@ -856,9 +866,10 @@ function renderResults() {
       h("p", null, noSources
         ? "Add your Idealista API keys to .env and/or agency sites to agencies.json, restart the server, then fetch listings."
         : anyFilter ? "Try widening the price range or adding more areas. Listings with unknown price or size don't pass those filters."
+        : PUBLIC() ? "Listings are being collected from the agencies. Check back in a few minutes."
         : "Fetch listings from your sources to get started."),
       anyFilter ? h("button", { class: "btn", onclick: () => $("#clear-filters").click() }, "Clear filters")
-        : !noSources ? h("button", { class: "btn primary", onclick: fetchFromSources }, "Fetch new listings") : null));
+        : !noSources && !PUBLIC() ? h("button", { class: "btn primary", onclick: fetchFromSources }, "Fetch new listings") : null));
     return;
   }
   box.replaceChildren(h("div", { class: "grid" }, list.map(card)));
@@ -915,7 +926,7 @@ async function openListing(id) {
   const d = dealPct(l);
   const descEl = l.description ? h("div", { class: "desc clamp" }, l.description) : null;
   const ext = safeUrl(l.url);
-  const existing = (await api("/inquiries").catch(() => [])).filter((i) => i.listing_id === l.id && i.status !== "cancelled");
+  const existing = PUBLIC() ? [] : (await api("/inquiries").catch(() => [])).filter((i) => i.listing_id === l.id && i.status !== "cancelled");
 
   const stats = [
     ["Price", `${eur(l.price)}${l.operation === "rent" && l.price != null ? "/mo" : ""}`],
@@ -965,8 +976,11 @@ async function openListing(id) {
           const u = safeUrl(o.url);
           return h(u ? "a" : "div", { href: u, target: "_blank", rel: "noopener noreferrer", class: u ? null : "muted" }, h("span", null, o.source), h("span", { class: "num" }, eur(o.price)));
         }))) : null,
-      contact.length ? h("section", { class: "block" }, h("h3", null, "Contact"), h("dl", { class: "kv" }, contact.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]))) : null,
-      h("section", { class: "block", id: "composer" },
+      h("section", { class: "block" }, h("h3", null, "Contact"),
+        contact.length ? h("dl", { class: "kv" }, contact.map(([k, v]) => [h("dt", null, k), h("dd", null, v)])) : null,
+        ext ? h("a", { class: "btn primary", style: "margin-top:12px", href: ext, target: "_blank", rel: "noopener noreferrer" },
+          `Contact ${l.agency_name || l.source} on its listing page `, svgIcon(ICON.ext)) : null),
+      PUBLIC() ? null : h("section", { class: "block", id: "composer" },
         h("h3", null, existing.length ? "Your inquiry" : "Request a visit"),
         existing.length ? h("div", { class: "list" }, existing.map((i) => inquiryEditor(i, l))) : composer(l))));
   if (!dlg.open) dlg.showModal();
@@ -1256,7 +1270,7 @@ function go(view) {
   showView(view);
 }
 function showView(view) {
-  if (!VIEWS.includes(view)) view = "search";
+  if (!VIEWS.includes(view) || (PUBLIC() && view !== "search")) view = "search";
   for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
   $$("nav.tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"));
   openFilters(false);
@@ -1294,10 +1308,16 @@ $("#save-search-btn").addEventListener("click", () => go("saved"));
   barriToDistrict = {};
   for (const [d, barris] of Object.entries(state.meta.districts)) for (const b of barris) barriToDistrict[b] = d;
   $("#barris").replaceChildren(...Object.keys(barriToDistrict).sort((a, b) => a.localeCompare(b, "ca")).map((b) => h("option", { value: b }, barriToDistrict[b])));
+  if (PUBLIC()) {
+    // Public site: search and contact details only; listings refresh on the server's schedule.
+    $$('nav.tabs button:not([data-view="search"])').forEach((b) => b.remove());
+    $("#save-search-btn").remove();
+    $("#refresh-btn").remove();
+  }
   syncFilterUI();
   showView(location.hash.slice(1) || "search");
-  loadProfile();
-  refreshInquiryCount();
+  if (!PUBLIC()) { loadProfile(); refreshInquiryCount(); }
+  renderUpdatedNote();
   runSearch();
 })();
 </script>

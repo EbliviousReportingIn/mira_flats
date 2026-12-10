@@ -186,6 +186,39 @@ Alerts run while the server is up if `MIRA_FLATS_POLL_MINUTES` is set, or from c
 | POST | `/inquiries/{id}/send` | Send by email, or switch to manual |
 | GET | `/inquiries/{id}/visit.ics` | Calendar file for the viewing |
 
+## Putting it online (public mode)
+
+Set `MIRA_FLATS_PUBLIC=true` to run Mira Flats as a read-only public site:
+
+- Visitors can search, filter and open listings. Each listing links to the agency's own page
+  and shows its phone or email when the site provides one.
+- Visit requests, the profile, inquiries, saved searches and the *Fetch new listings* button
+  are hidden, and their API endpoints return 404, so nobody can read personal data, send
+  email or make the server hammer the agencies.
+- The server refreshes every source (rent, then sale) every `MIRA_FLATS_REFRESH_HOURS` hours,
+  6 by default. Rentals appear within a minute of the first start, sales after a few minutes.
+
+The included `Dockerfile` runs in public mode with the twelve agencies from
+`agencies.example.json` and keeps its database in `/data`.
+
+### Deploying on Railway (about 15 minutes, roughly $5 a month)
+
+1. Sign up at [railway.com](https://railway.com) with your GitHub account.
+2. **New Project → Deploy from GitHub repo**, and pick this repository. Railway finds the
+   `Dockerfile` by itself.
+3. In the service, **Settings → Volumes → Add volume** with mount path `/data`. Without it, the
+   listings are lost every time the app redeploys.
+4. **Settings → Networking → Generate Domain** to get a public address like
+   `mira-flats-production.up.railway.app`. You can add your own domain there too.
+5. Open the address. "Listings are being collected" turns into results within a minute or two.
+
+Every `git push` to `main` redeploys automatically. Render and Fly.io work the same way: build
+from the `Dockerfile`, mount a disk at `/data`, and expose the port they give you in `$PORT`.
+
+Before you share it widely: listing photos and descriptions belong to the agencies, and some
+sites may block requests from cloud servers. Linking out to their pages, as the public site
+does, is the safer setup. Check each site's terms if many people will use it.
+
 ## Tests
 
 ```bash

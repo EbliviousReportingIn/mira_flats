@@ -146,6 +146,11 @@ class Database:
                 )
         return listing_id, outcome
 
+    def last_updated(self, operation: str) -> datetime | None:
+        with self._lock:
+            row = self._conn.execute("SELECT MAX(last_seen) FROM listings WHERE operation = ?", (operation,)).fetchone()
+        return _dt(row[0]) if row and row[0] else None
+
     def expire_stale(self, older_than_days: int) -> int:
         cutoff = (now() - timedelta(days=older_than_days)).isoformat()
         with self._lock, self._conn:
