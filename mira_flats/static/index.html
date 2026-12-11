@@ -189,6 +189,23 @@ aside.filters {
 .deal { font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 5px; }
 .deal.good { background: var(--good-soft); color: var(--good); }
 .deal.high { background: var(--warn-soft); color: var(--warn); }
+.card.contacted .thumb img { opacity: .55; }
+.badge.contacted { background: var(--info); color: var(--surface); }
+.marks { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+.mark-btn {
+  width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+  background: rgb(255 255 255 / .92); color: #4a4540; box-shadow: 0 1px 3px rgb(0 0 0 / .25);
+}
+.mark-btn:hover { background: #fff; color: #1d1b19; }
+.mark-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mark-btn.fav[aria-pressed="true"] { color: #d6336c; }
+.mark-btn.fav[aria-pressed="true"] svg { fill: currentColor; }
+.mark-btn.done[aria-pressed="true"] { background: #1f5fae; color: #fff; }
+.btn.mark[aria-pressed="true"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.btn.mark.fav[aria-pressed="true"] svg { fill: currentColor; }
+.btn.mark.done[aria-pressed="true"] { background: var(--info-soft); color: var(--info); }
+.mark-meta { font-size: 12px; color: var(--info); font-weight: 600; }
+.gone { font-size: 12px; color: var(--warn); font-weight: 600; }
 .skeleton { height: 290px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border: 1px solid var(--border); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .empty { text-align: center; padding: 60px 20px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
@@ -307,6 +324,7 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
   </div>
   <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label">
     <button data-view="search" data-i18n>Search</button>
+    <button data-view="shortlist" data-i18n>Shortlist</button>
     <button data-view="saved" data-i18n>Saved searches</button>
     <button data-view="inquiries"><span data-i18n>Inquiries</span> <span class="tab-count" id="inq-count" hidden></span></button>
     <button data-view="profile" data-i18n>Profile</button>
@@ -382,6 +400,8 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
         <label class="check"><input type="checkbox" id="f-deals"> <span data-i18n>Below district €/m² only</span></label>
         <label class="check"><input type="checkbox" id="f-drops"> <span data-i18n>Price dropped only</span></label>
         <label class="check"><input type="checkbox" id="f-new"> <span data-i18n>New in last 48h only</span></label>
+        <label class="check"><input type="checkbox" id="f-favs"> <span data-i18n>Favourites only</span></label>
+        <label class="check"><input type="checkbox" id="f-hide_contacted"> <span data-i18n>Hide flats I've contacted</span></label>
       </div>
 
       <div class="fgroup" id="sources-group">
@@ -416,6 +436,18 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
       <div class="active-filters" id="active-filters"></div>
       <div id="results"></div>
     </div>
+  </section>
+
+  <!-- SHORTLIST: favourites and contacted flats, kept in this browser -->
+  <section id="view-shortlist" hidden>
+    <div class="page-head">
+      <div>
+        <h1 data-i18n>Shortlist</h1>
+        <p data-i18n>Flats you've starred or marked as contacted. Saved in this browser only.</p>
+      </div>
+    </div>
+    <div class="pipeline chips" id="mark-tabs"></div>
+    <div id="mark-list"></div>
   </section>
 
   <!-- SAVED SEARCHES -->
@@ -525,6 +557,8 @@ const ICON = {
   send: "M4 12l16-8-6 16-3-7z",
   play: "M7 4l13 8-13 8z",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
+  check: "M5 12.5l4.5 4.5L19 7",
 };
 /** Element.append, skipping null/false like h() does. */
 function append(el, ...kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k); return el; }
@@ -823,6 +857,30 @@ const ES = {
   "Save profile": "Guardar perfil",
   "Profile saved": "Perfil guardado",
   "Couldn't reach the server: {msg}": "No se pudo conectar con el servidor: {msg}",
+  // favourites & contacted (stored in this browser)
+  "Shortlist": "Mi selección",
+  "Flats you've starred or marked as contacted. Saved in this browser only.":
+    "Pisos que has marcado como favoritos o como contactados. Se guardan solo en este navegador.",
+  "Favourites only": "Solo favoritos",
+  "Hide flats I've contacted": "Ocultar los pisos que ya he contactado",
+  "Favourites": "Favoritos",
+  "Not contacted": "No contactados",
+  "Contacted": "Contactados",
+  "Add to favourites": "Añadir a favoritos",
+  "Remove from favourites": "Quitar de favoritos",
+  "Favourite": "Favorito",
+  "Mark as contacted": "Marcar como contactado",
+  "Unmark as contacted": "Desmarcar como contactado",
+  "Contacted {when}": "Contactado {when}",
+  "No longer listed": "Ya no está anunciado",
+  "No favourites yet": "Aún no tienes favoritos",
+  "Tap the heart on any flat to keep it here.": "Toca el corazón de cualquier piso para guardarlo aquí.",
+  "No contacted flats yet": "Aún no has marcado pisos como contactados",
+  "Tap the tick on a flat once you've contacted the advertiser, so you can follow up later.":
+    "Toca el check de un piso cuando hayas contactado con el anunciante, para hacer el seguimiento después.",
+  "Removed from favourites": "Quitado de favoritos",
+  "Unmarked as contacted": "Desmarcado como contactado",
+  "Undo": "Deshacer",
 };
 const LANGS = ["en", "es"];
 let LANG = "en";
@@ -859,6 +917,7 @@ function setLang(lang) {
 { let saved = null; try { saved = localStorage.getItem("mira-lang"); } catch {} setLang(saved || "en"); }
 const fmtDT = (s) => (s ? dtFmt.format(new Date(s)) : "—");
 function ago(s) {
+  if (!s) return "—";
   const sec = (Date.now() - new Date(s).getTime()) / 1000;
   if (sec < 60) return t("just now");
   if (sec < 3600) return t("{n} min ago", { n: Math.floor(sec / 60) });
@@ -883,6 +942,7 @@ function dayAgo(s) {
 // otherwise when we first saw it (labelled differently so the two aren't confused).
 const listedAt = (l) => l.published_at || l.first_seen;
 function ageInfo(l) {
+  if (!l.published_at && !l.first_seen) return { text: "", cls: "unknown", title: null };
   if (!l.published_at) {
     return { text: t("Seen {when}", { when: dayAgo(l.first_seen) }), cls: "unknown",
       title: t("Publication date not given by {source}; first seen {when}", { source: l.source, when: fmtDT(l.first_seen) }) };
@@ -893,6 +953,7 @@ function ageInfo(l) {
 }
 const bedsLabel = (b) => (b == null ? null : b === 0 ? t("Studio") : t("{n} bd", { n: b }));
 
+/** msg can be a string or a DOM node (e.g. with an Undo button). */
 function toast(msg, isError = false) {
   const t = h("div", { class: "toast" + (isError ? " error" : "") }, msg);
   $("#toasts").append(t);
@@ -929,6 +990,7 @@ const actionLabel = (s) => t(ACTION_LABEL[s] || s);
 const DEFAULTS = {
   operation: "rent", min_price: null, max_price: null, min_size: null, max_size: null, min_bedrooms: null,
   areas: [], furnished: null, elevator: false, sources: [], sort: "newest", deals: false, drops: false, fresh: false,
+  favs: false, hide_contacted: false,
 };
 const state = {
   meta: { districts: {}, sources: [], transitions: {}, email_configured: false },
@@ -960,6 +1022,8 @@ function filtersFromURL() {
   f.deals = p.get("deals") === "1";
   f.drops = p.get("drops") === "1";
   f.fresh = p.get("new") === "1";
+  f.favs = p.get("favs") === "1";
+  f.hide_contacted = p.get("hide_contacted") === "1";
   f.areas = p.getAll("area");
   f.sources = p.getAll("source");
   if (p.get("sort")) f.sort = p.get("sort");
@@ -974,6 +1038,8 @@ function filtersToURL() {
   if (f.deals) p.set("deals", "1");
   if (f.drops) p.set("drops", "1");
   if (f.fresh) p.set("new", "1");
+  if (f.favs) p.set("favs", "1");
+  if (f.hide_contacted) p.set("hide_contacted", "1");
   f.areas.forEach((a) => p.append("area", a));
   f.sources.forEach((s) => p.append("source", s));
   if (f.sort !== "newest") p.set("sort", f.sort);
@@ -1006,9 +1072,116 @@ function clientFilter(list) {
     if (f.deals) { const d = dealPct(l); if (d == null || d >= 0) return false; }
     if (f.drops && !priceDrop(l)) return false;
     if (f.fresh && !isNew(l)) return false;
+    if (f.favs && !marks.isFav(l.id)) return false;
+    if (f.hide_contacted && marks.contactedAt(l.id)) return false;
     return true;
   });
 }
+
+// ---------------------------------------------------------------- favourites & contacted (localStorage)
+// { [listingId]: { fav_at: iso|null, contacted_at: iso|null, snap: {...} } }. The snapshot keeps a
+// flat visible in the Shortlist even after it drops out of the database or the search results.
+const MARKS_KEY = "mira-marks";
+const SNAP_FIELDS = ["id", "title", "address", "price", "operation", "size_m2", "bedrooms", "bathrooms", "neighborhood", "district",
+  "source", "url", "elevator", "furnished", "published_at", "first_seen", "agency_name", "contact_phone", "contact_email"];
+const marks = {
+  data: {},
+  load() {
+    try { this.data = JSON.parse(localStorage.getItem(MARKS_KEY) || "{}") || {}; } catch { this.data = {}; }
+  },
+  save() {
+    try { localStorage.setItem(MARKS_KEY, JSON.stringify(this.data)); } catch (e) { toast(e.message, true); }
+  },
+  get(id) { return this.data[id] || null; },
+  isFav(id) { return !!(this.data[id] && this.data[id].fav_at); },
+  contactedAt(id) { return (this.data[id] && this.data[id].contacted_at) || null; },
+  snap(l) {
+    const s = {};
+    for (const k of SNAP_FIELDS) if (l[k] != null) s[k] = l[k];
+    const img = (l.images || [])[0];
+    if (img) s.images = [img];
+    return s;
+  },
+  /** Set fav_at or contacted_at; returns the previous entry so the change can be undone. */
+  set(l, field, on) {
+    const prev = this.data[l.id] ? { ...this.data[l.id] } : null;
+    const e = this.data[l.id] || { fav_at: null, contacted_at: null };
+    e[field] = on ? new Date().toISOString() : null;
+    if (!l._gone) e.snap = this.snap(l);
+    if (!e.fav_at && !e.contacted_at) delete this.data[l.id]; else this.data[l.id] = e;
+    this.save();
+    return prev;
+  },
+  restore(id, entry) {
+    if (entry) this.data[id] = entry; else delete this.data[id];
+    this.save();
+  },
+  /** Keep the stored snapshot current (price changes etc.) when we see fresh data. */
+  refresh(l) {
+    const e = this.data[l.id];
+    if (e) { e.snap = this.snap(l); this.save(); }
+  },
+};
+marks.load();
+
+const MARK_KIND = { fav: "fav_at", done: "contacted_at" };
+/** Heart ("fav") or tick ("done") toggle. `big` is the labelled version used in the listing panel. */
+function markButton(l, kind, big = false) {
+  const b = h("button", {
+    type: "button", class: big ? `btn mark ${kind}` : `mark-btn ${kind}`, "data-mark": kind, "data-id": l.id,
+    onclick: (e) => { e.stopPropagation(); toggleMark(l, kind); },
+    onkeydown: (e) => e.stopPropagation(), // keep Enter/Space from also opening the card
+  }, svgIcon(kind === "fav" ? ICON.heart : ICON.check), big ? h("span") : null);
+  paintMark(b);
+  return b;
+}
+function paintMark(b) {
+  const id = Number(b.dataset.id), fav = b.dataset.mark === "fav";
+  const at = fav ? marks.get(id)?.fav_at : marks.contactedAt(id);
+  const label = fav ? t(at ? "Remove from favourites" : "Add to favourites") : t(at ? "Unmark as contacted" : "Mark as contacted");
+  b.setAttribute("aria-pressed", String(!!at));
+  b.title = label; b.setAttribute("aria-label", label);
+  const span = b.querySelector("span");
+  if (span) span.textContent = fav ? t(at ? "Favourite" : "Add to favourites") : at ? t("Contacted {when}", { when: dayAgo(at) }) : t("Mark as contacted");
+}
+function contactedTag(id) {
+  const el = h("span", { class: "mark-meta", "data-contacted-for": id });
+  paintContactedTag(el);
+  return el;
+}
+function paintContactedTag(el) {
+  const at = marks.contactedAt(Number(el.dataset.contactedFor));
+  el.hidden = !at;
+  el.textContent = at ? "✓ " + t("Contacted {when}", { when: dayAgo(at) }) : "";
+  el.title = at ? fmtDT(at) : "";
+}
+/** Repaint every mark button, contacted tag and card on the page (id = one listing, or all). */
+function paintMarks(id) {
+  const sel = (attr) => (id == null ? `[${attr}]` : `[${attr}="${id}"]`);
+  $$(`[data-mark]${id == null ? "" : `[data-id="${id}"]`}`).forEach(paintMark);
+  $$(sel("data-contacted-for")).forEach(paintContactedTag);
+  $$(sel("data-card-id")).forEach((c) => c.classList.toggle("contacted", !!marks.contactedAt(Number(c.dataset.cardId))));
+}
+function onMarksChanged(id) {
+  paintMarks(id);
+  const f = state.filters;
+  if ((f.favs || f.hide_contacted) && currentView === "search") renderResults();
+  if (currentView === "shortlist") renderShortlist();
+}
+function toggleMark(l, kind) {
+  const field = MARK_KIND[kind];
+  const on = !(marks.get(l.id) || {})[field];
+  const prev = marks.set(l, field, on);
+  onMarksChanged(l.id);
+  if (!on) {
+    const undo = h("button", { class: "btn sm", style: "margin-left:10px", onclick: (e) => {
+      marks.restore(l.id, prev); onMarksChanged(l.id); e.target.closest(".toast")?.remove();
+    } }, t("Undo"));
+    toast(h("span", null, t(kind === "fav" ? "Removed from favourites" : "Unmarked as contacted"), undo));
+  }
+}
+// Keep several open tabs in step.
+window.addEventListener("storage", (e) => { if (e.key === MARKS_KEY) { marks.load(); onMarksChanged(); } });
 
 // ---------------------------------------------------------------- filters UI
 function setSeg(id, value) {
@@ -1055,6 +1228,8 @@ function syncFilterUI() {
   $("#f-deals").checked = f.deals;
   $("#f-drops").checked = f.drops;
   $("#f-new").checked = f.fresh;
+  $("#f-favs").checked = f.favs;
+  $("#f-hide_contacted").checked = f.hide_contacted;
   $("#f-sort").value = f.sort;
   renderPresets(); renderAreaChips(); renderSourceChips(); renderActiveFilters();
 }
@@ -1070,6 +1245,8 @@ function activeFilterList() {
   if (f.deals) out.push([t("Below district €/m²"), () => { f.deals = false; }]);
   if (f.drops) out.push([t("Price dropped"), () => { f.drops = false; }]);
   if (f.fresh) out.push([t("New (48h)"), () => { f.fresh = false; }]);
+  if (f.favs) out.push([t("Favourites"), () => { f.favs = false; }]);
+  if (f.hide_contacted) out.push([t("Not contacted"), () => { f.hide_contacted = false; }]);
   f.sources.forEach((s) => out.push([s, () => { f.sources = f.sources.filter((x) => x !== s); }]));
   return out;
 }
@@ -1110,7 +1287,7 @@ function bindFilters() {
       const v = e.target.value.trim(); state.filters[k] = v === "" || isNaN(Number(v)) ? null : Number(v); numChanged();
     });
   }
-  const checks = { "f-elevator": "elevator", "f-deals": "deals", "f-drops": "drops", "f-new": "fresh" };
+  const checks = { "f-elevator": "elevator", "f-deals": "deals", "f-drops": "drops", "f-new": "fresh", "f-favs": "favs", "f-hide_contacted": "hide_contacted" };
   for (const [id, key] of Object.entries(checks)) $(`#${id}`).addEventListener("change", (e) => {
     state.filters[key] = e.target.checked; renderActiveFilters();
     if (key === "elevator") onFiltersChanged(); else { filtersToURL(); renderResults(); }
@@ -1214,9 +1391,11 @@ function card(l) {
   const d = dealPct(l);
   const age = ageInfo(l);
   const where = [l.neighborhood, l.district && l.district !== l.neighborhood ? l.district : null].filter(Boolean).join(" · ") || l.address || "Barcelona";
+  const open = () => openListing(l._gone ? l : l.id);
   return h("article", {
-    class: "card", tabindex: "0", role: "button", "aria-label": `${eur(l.price)} ${l.title || ""}`,
-    onclick: () => openListing(l.id), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openListing(l.id); } },
+    class: "card" + (marks.contactedAt(l.id) ? " contacted" : ""), tabindex: "0", role: "button", "aria-label": `${eur(l.price)} ${l.title || ""}`,
+    "data-card-id": l.id,
+    onclick: open, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } },
   },
     h("div", { class: "thumb" },
       img ? h("img", { src: img, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.replaceWith(h("div", { class: "ph" }, svgIcon(ICON.home))) })
@@ -1224,7 +1403,8 @@ function card(l) {
       h("div", { class: "badges" },
         isNew(l) ? h("span", { class: "badge new" }, t("New")) : null,
         drop ? h("span", { class: "badge drop" }, `↓ ${eur(drop)}`) : null,
-        l.also_listed_on && l.also_listed_on.length ? h("span", { class: "badge" }, t("{n} sites", { n: l.also_listed_on.length + 1 })) : null)),
+        l.also_listed_on && l.also_listed_on.length ? h("span", { class: "badge" }, t("{n} sites", { n: l.also_listed_on.length + 1 })) : null),
+      h("div", { class: "marks" }, markButton(l, "done"), markButton(l, "fav"))),
     h("div", { class: "card-body" },
       h("div", { class: "price-row" },
         h("div", { class: "price num" }, eur(l.price), l.operation === "rent" && l.price != null ? h("small", null, " " + t("/month")) : null),
@@ -1239,7 +1419,9 @@ function card(l) {
       h("div", { class: "card-foot" },
         h("span", { class: "src" }, l.source),
         d != null && d <= -5 ? h("span", { class: "deal good", title: dealTitle(l) }, t("{pct}% below area €/m²", { pct: -d })) : null,
-        d != null && d >= 15 ? h("span", { class: "deal high", title: dealTitle(l) }, t("{pct}% above area", { pct: d })) : null)));
+        d != null && d >= 15 ? h("span", { class: "deal high", title: dealTitle(l) }, t("{pct}% above area", { pct: d })) : null,
+        contactedTag(l.id),
+        l._gone ? h("span", { class: "gone" }, t("No longer listed")) : null)));
 }
 function dealTitle(l) {
   return t("{eur} €/m² vs district median {median}", { eur: num(l.eur_per_m2), median: num(l.district_median_eur_per_m2) });
@@ -1254,15 +1436,18 @@ async function getListing(id) {
   return l;
 }
 
+/** id, or a listing object (used for Shortlist flats that are no longer in the database). */
 async function openListing(id) {
   let l;
-  try { l = await getListing(id); } catch (e) { toast(e.message, true); return; }
+  if (typeof id === "object") l = id;
+  else try { l = await getListing(id); } catch (e) { toast(e.message, true); return; }
+  if (!l._gone) marks.refresh(l);
   const dlg = $("#drawer");
   const imgs = (l.images || []).map(safeUrl).filter(Boolean);
   const d = dealPct(l);
   const descEl = l.description ? h("div", { class: "desc clamp" }, l.description) : null;
   const ext = safeUrl(l.url);
-  const existing = PUBLIC() ? [] : (await api("/inquiries").catch(() => [])).filter((i) => i.listing_id === l.id && i.status !== "cancelled");
+  const existing = PUBLIC() || l._gone ? [] : (await api("/inquiries").catch(() => [])).filter((i) => i.listing_id === l.id && i.status !== "cancelled");
 
   const stats = [
     [t("Price"), `${eur(l.price)}${l.operation === "rent" && l.price != null ? t("/mo") : ""}`],
@@ -1280,7 +1465,7 @@ async function openListing(id) {
     [t("Lift"), yesNo(l.elevator)],
     [t("Furnished"), yesNo(l.furnished)],
     [t("Published"), l.published_at ? `${dateFmt.format(new Date(l.published_at))} (${dayAgo(l.published_at)})` : t("Not given by source")],
-    [t("First seen"), `${fmtDT(l.first_seen)} (${ago(l.first_seen)})`],
+    [t("First seen"), l.first_seen ? `${fmtDT(l.first_seen)} (${ago(l.first_seen)})` : "—"],
     [t("Last seen"), ago(l.last_seen)],
   ];
   const contact = [
@@ -1303,7 +1488,9 @@ async function openListing(id) {
         d != null ? h("div", { class: "muted", style: "margin-top:2px" },
           d < 0 ? t("{pct}% cheaper per m² than the {district} median", { pct: -d, district: l.district })
             : d > 0 ? t("{pct}% more per m² than the {district} median", { pct: d, district: l.district })
-            : t("In line with the {district} median", { district: l.district })) : null),
+            : t("In line with the {district} median", { district: l.district })) : null,
+        h("div", { class: "actions", style: "margin-top:12px" }, markButton(l, "fav", true), markButton(l, "done", true),
+          l._gone ? h("span", { class: "gone" }, t("No longer listed")) : null)),
       h("div", { class: "stats num" }, stats.map(([k, v]) => h("div", { class: "stat" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v)))),
       (l.price_history || []).length > 1 ? h("section", { class: "block" }, h("h3", null, t("Price history")), sparkline(l.price_history),
         h("div", { class: "muted num", style: "font-size:12.5px" }, l.price_history.map((p) => `${dateFmt.format(new Date(p.seen_at))}: ${eur(p.price)}`).join("  →  "))) : null,
@@ -1523,6 +1710,36 @@ async function refreshInquiryCount() {
   } catch { /* non-critical */ }
 }
 
+// ---------------------------------------------------------------- shortlist view
+let markTab = "fav", shortlistSeq = 0;
+async function renderShortlist() {
+  const seq = ++shortlistSeq;
+  const entries = Object.entries(marks.data).map(([id, e]) => ({ id: Number(id), ...e }));
+  const favs = entries.filter((e) => e.fav_at).sort((a, b) => b.fav_at.localeCompare(a.fav_at));
+  const done = entries.filter((e) => e.contacted_at).sort((a, b) => b.contacted_at.localeCompare(a.contacted_at));
+  $("#mark-tabs").replaceChildren(...[["fav", t("Favourites"), favs.length], ["done", t("Contacted"), done.length]].map(([k, label, n]) =>
+    h("button", { class: "chip", "aria-pressed": String(markTab === k), onclick: () => { markTab = k; renderShortlist(); } }, label, h("span", { class: "n" }, n))));
+  const shown = markTab === "fav" ? favs : done;
+  const box = $("#mark-list");
+  if (!shown.length) {
+    box.replaceChildren(h("div", { class: "empty" },
+      h("h3", null, t(markTab === "fav" ? "No favourites yet" : "No contacted flats yet")),
+      h("p", null, t(markTab === "fav" ? "Tap the heart on any flat to keep it here." : "Tap the tick on a flat once you've contacted the advertiser, so you can follow up later.")),
+      h("button", { class: "btn", onclick: () => go("search") }, t("Go to search"))));
+    return;
+  }
+  // Fresh data where the flat is still known; otherwise the snapshot taken when it was marked.
+  // A different URL under the same id means the database was rebuilt and the id reused.
+  const listings = await Promise.all(shown.map(async (e) => {
+    const snap = { ...(e.snap || {}), id: e.id };
+    const l = await getListing(e.id).catch(() => null);
+    if (l && !(snap.url && l.url && l.url !== snap.url)) return l;
+    return { ...snap, _gone: true };
+  }));
+  if (seq !== shortlistSeq) return;
+  box.replaceChildren(h("div", { class: "grid" }, listings.map(card)));
+}
+
 // ---------------------------------------------------------------- saved searches view
 async function renderSaved() {
   $("#saved-summary").textContent = summarize(toQuery());
@@ -1603,18 +1820,20 @@ $("#profile-form").addEventListener("submit", async (e) => {
 });
 
 // ---------------------------------------------------------------- navigation
-const VIEWS = ["search", "saved", "inquiries", "profile"];
+const VIEWS = ["search", "shortlist", "saved", "inquiries", "profile"];
+const PUBLIC_VIEWS = ["search", "shortlist"];
 let currentView = "search";
 function go(view) {
   if (location.hash !== `#${view}`) history.replaceState(null, "", location.pathname + location.search + (view === "search" ? "" : `#${view}`));
   showView(view);
 }
 function showView(view) {
-  if (!VIEWS.includes(view) || (PUBLIC() && view !== "search")) view = "search";
+  if (!VIEWS.includes(view) || (PUBLIC() && !PUBLIC_VIEWS.includes(view))) view = "search";
   currentView = view;
   for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
   $$("nav.tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"));
   openFilters(false);
+  if (view === "shortlist") renderShortlist();
   if (view === "saved") renderSaved();
   if (view === "inquiries") renderInquiries();
   if (view === "profile") renderProfile();
@@ -1644,7 +1863,8 @@ $$("#lang-switch button").forEach((b) => b.addEventListener("click", () => {
   setLang(b.dataset.lang);
   try { localStorage.setItem("mira-lang", LANG); } catch {}
   // Re-render everything built in JS; the profile form is left alone so unsaved edits survive.
-  syncFilterUI(); renderResults(); renderUpdatedNote();
+  syncFilterUI(); renderResults(); renderUpdatedNote(); paintMarks();
+  if (currentView === "shortlist") renderShortlist();
   if (currentView === "saved") renderSaved();
   if (currentView === "inquiries") renderInquiries();
   if (!PUBLIC()) refreshInquiryCount();
@@ -1663,7 +1883,7 @@ $("#save-search-btn").addEventListener("click", () => go("saved"));
   $("#barris").replaceChildren(...Object.keys(barriToDistrict).sort((a, b) => a.localeCompare(b, "ca")).map((b) => h("option", { value: b }, barriToDistrict[b])));
   if (PUBLIC()) {
     // Public site: search and contact details only; listings refresh on the server's schedule.
-    $$('nav.tabs button:not([data-view="search"])').forEach((b) => b.remove());
+    $$("nav.tabs button").filter((b) => !PUBLIC_VIEWS.includes(b.dataset.view)).forEach((b) => b.remove());
     $("#save-search-btn").remove();
     $("#refresh-btn").remove();
   }

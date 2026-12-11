@@ -142,6 +142,12 @@ Run `mira-flats serve` and open http://127.0.0.1:8000. The UI is a single HTML f
 - **Listing panel**: photos, key numbers, price history, every site the flat is listed on, and
   contact details, plus *Request a visit*: choose a language and the times you can visit,
   review the draft, then send it.
+- **Favourites and contacted**: the heart on a card (or in the listing panel) adds a flat to
+  your favourites, and the tick marks it as contacted, with the date. Both lists live in the
+  **Shortlist** tab, and the filters can show favourites only or hide flats you've contacted.
+  They're stored in your browser (localStorage), not on the server, so they work in public mode
+  too but don't follow you to another browser or device. A flat that has since disappeared stays
+  on the list, marked "No longer listed".
 - **Saved searches**: save the current filters with email, Telegram or webhook alerts, and run
   any of them on demand.
 - **Inquiries**: follow each flat from draft to sent, visit scheduled, applied and decision.
