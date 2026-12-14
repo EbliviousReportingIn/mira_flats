@@ -70,8 +70,8 @@ class Settings:
     # Optional Telegram alerts
     telegram_bot_token: str | None = None
 
-    # Browser notifications about new listings (Web Push). The contact push services see:
-    # "mailto:you@example.com" or the site's https address (defaults to the latter).
+    # Browser notifications about new listings (Web Push). The contact push services see,
+    # as "mailto:…" or an https address. Defaults to mailto:hello@gimaev.com.
     vapid_subject: str | None = None
 
     @classmethod

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse, HTMLResponse
 
 from .areas import DISTRICTS
@@ -192,7 +192,7 @@ def create_app(container: Container | None = None) -> FastAPI:
         return {"public_key": c().push.public_key}
 
     @app.post("/push/subscribe", status_code=201, summary="Get a browser notification for every new listing")
-    def push_subscribe(body: PushSubscriptionIn, request: Request):
+    def push_subscribe(body: PushSubscriptionIn):
         try:
             validate_subscription(body.endpoint, body.keys.p256dh, body.keys.auth)
         except SubscriptionError as exc:
@@ -206,7 +206,6 @@ def create_app(container: Container | None = None) -> FastAPI:
                 db.delete_push_subscription(body.replaces)
         if not db.save_push_subscription(body.endpoint, body.keys.p256dh, body.keys.auth, lang, MAX_SUBSCRIPTIONS):
             raise HTTPException(503, "Too many subscriptions")
-        c().push.remember_origin(str(request.base_url))
         return {"ok": True}
 
     @app.post("/push/unsubscribe", summary="Stop browser notifications")

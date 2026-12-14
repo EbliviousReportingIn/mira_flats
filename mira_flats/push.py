@@ -40,6 +40,7 @@ PUSH_HOST_SUFFIXES = (
 MAX_SUBSCRIPTIONS = 20_000
 SUMMARY_AREAS = 3
 PARALLEL_SENDS = 20
+DEFAULT_SUBJECT = "mailto:hello@gimaev.com"
 
 
 def b64url(data: bytes) -> str:
@@ -193,13 +194,8 @@ class PushService:
 
     @property
     def subject(self) -> str:
-        # Apple rejects pushes without a real contact. Fall back to the site's own address,
-        # remembered from the first subscription.
-        return self._subject or self.db.get_kv("site_origin") or "mailto:mira-flats@example.com"
-
-    def remember_origin(self, origin: str) -> None:
-        if origin.startswith("https://") and not self.db.get_kv("site_origin"):
-            self.db.set_kv("site_origin", origin.rstrip("/"))
+        # Push services (Apple especially) require a real contact for the sender.
+        return self._subject or DEFAULT_SUBJECT
 
     async def aclose(self) -> None:
         if self._client is not None:

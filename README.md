@@ -179,6 +179,8 @@ standard Web Push notifications, with no third-party service to sign up for:
 - The signing (VAPID) key is generated on first start and stored in the database, so keep the
   database on a persistent volume, or pin it with `MIRA_FLATS_VAPID_PRIVATE_KEY`. Replacing it
   silently ends every subscription.
+- Push services see `mailto:hello@gimaev.com` as the sender's contact; set
+  `MIRA_FLATS_VAPID_SUBJECT` to use another address.
 - Push needs HTTPS (localhost is fine for testing). Subscriptions are only accepted for the
   browsers' own push services (Google, Mozilla, Apple, Microsoft), and expired ones are
   dropped automatically.
