@@ -155,7 +155,33 @@ Run `mira-flats serve` and open http://127.0.0.1:8000. The UI is a single HTML f
   a calendar file.
 - **Profile**: the applicant details that go into every message.
 
+- **Install as an app + new-listing notifications**: a banner invites visitors to install Mira
+  Flats on their phone's home screen, with step-by-step instructions for iPhone/iPad (Safari →
+  Share → *Add to Home Screen*) and Android (Chrome → ⋮ → *Install app*), so they get a
+  notification every time a new listing is published. On Android and desktop browsers
+  notifications also work without installing; on iPhone and iPad they need the home-screen app
+  (iOS 16.4 or later). Closing the banner hides it for 30 days; the bell in the header brings it
+  back and turns notifications off again.
+
 Light and dark themes, and phone layouts, are supported.
+
+### Browser notifications
+
+Mira Flats is a Progressive Web App (`/manifest.webmanifest`, service worker `/sw.js`) and sends
+standard Web Push notifications, with no third-party service to sign up for:
+
+- After each refresh (scheduled or *Fetch new listings*), flats that weren't on the site before
+  are announced to every subscriber: one notification per operation, such as "New flat for
+  rent · 1.450 €/mo · 2 bd · 70 m² · Gràcia" or "12 new flats for rent". Tapping it opens the
+  flat, or the "new in 48h" view. A flat that's only new on a second agency doesn't count, and
+  the very first fetch, which fills an empty site, sends nothing.
+- Messages are in the visitor's UI language (English or Spanish).
+- The signing (VAPID) key is generated on first start and stored in the database, so keep the
+  database on a persistent volume, or pin it with `MIRA_FLATS_VAPID_PRIVATE_KEY`. Replacing it
+  silently ends every subscription.
+- Push needs HTTPS (localhost is fine for testing). Subscriptions are only accepted for the
+  browsers' own push services (Google, Mozilla, Apple, Microsoft), and expired ones are
+  dropped automatically.
 
 ## Usage
 
@@ -191,13 +217,16 @@ Alerts run while the server is up if `MIRA_FLATS_POLL_MINUTES` is set, or from c
 | POST/GET/PATCH | `/inquiries` | Draft, list and update inquiries |
 | POST | `/inquiries/{id}/send` | Send by email, or switch to manual |
 | GET | `/inquiries/{id}/visit.ics` | Calendar file for the viewing |
+| GET | `/push/key` | Public key for browser push subscriptions |
+| POST | `/push/subscribe`, `/push/unsubscribe` | Browser notifications about new listings |
 
 ## Putting it online (public mode)
 
 Set `MIRA_FLATS_PUBLIC=true` to run Mira Flats as a read-only public site:
 
 - Visitors can search, filter and open listings. Each listing links to the agency's own page
-  and shows its phone or email when the site provides one.
+  and shows its phone or email when the site provides one. They can also install the site as
+  an app and get a notification for every new listing.
 - Visit requests, the profile, inquiries, saved searches and the *Fetch new listings* button
   are hidden, and their API endpoints return 404, so nobody can read personal data, send
   email or make the server hammer the agencies.

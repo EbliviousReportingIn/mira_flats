@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Mira Flats",
+  "short_name": "Mira Flats",
+  "description": "Apartments in Barcelona from Idealista and local agencies, with a notification for every new listing.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f4f1",
+  "theme_color": "#c4471d",
+  "lang": "en",
+  "categories": ["lifestyle", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

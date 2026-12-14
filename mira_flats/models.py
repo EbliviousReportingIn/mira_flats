@@ -184,3 +184,21 @@ class InquiryUpdate(BaseModel):
     note: str | None = None
     message: str | None = Field(None, description="Edit the draft before sending")
     recipient: str | None = None
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(max_length=200)
+    auth: str = Field(max_length=100)
+
+
+class PushSubscriptionIn(BaseModel):
+    """A browser's PushSubscription (as from `subscription.toJSON()`), plus the UI language."""
+
+    endpoint: str = Field(max_length=1000)
+    keys: PushKeys
+    lang: Literal["en", "es"] | None = None
+    replaces: str | None = Field(None, max_length=1000, description="Endpoint of a subscription this one renews")
+
+
+class PushUnsubscribe(BaseModel):
+    endpoint: str = Field(max_length=1000)

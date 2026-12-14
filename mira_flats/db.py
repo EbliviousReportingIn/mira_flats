@@ -76,6 +76,17 @@ CREATE TABLE IF NOT EXISTS inquiries (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    endpoint TEXT PRIMARY KEY,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    lang TEXT NOT NULL DEFAULT 'en',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS kv (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS profile (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     data TEXT NOT NULL
@@ -197,6 +208,82 @@ class Database:
             if l.eur_per_m2 and l.district:
                 per.setdefault(l.district, []).append(l.eur_per_m2)
         return {d: round(median(v), 2) for d, v in per.items() if len(v) >= 3}
+
+    def first_appearances(self, listing_ids: list[int]) -> list[StoredListing]:
+        """Of these newly inserted listings, the flats not on the site before (one per fingerprint).
+
+        A flat already listed by another source gets a new row too, but isn't new to visitors.
+        """
+        if not listing_ids:
+            return []
+        out: dict[str, StoredListing] = {}
+        first_new = min(listing_ids)
+        with self._lock:
+            for listing_id in sorted(set(listing_ids)):
+                row = self._conn.execute("SELECT * FROM listings WHERE id = ?", (listing_id,)).fetchone()
+                if row is None or not row["active"] or row["fingerprint"] in out:
+                    continue
+                older = self._conn.execute(
+                    "SELECT 1 FROM listings WHERE fingerprint = ? AND id < ? LIMIT 1", (row["fingerprint"], first_new)
+                ).fetchone()
+                if older is None:
+                    out[row["fingerprint"]] = self._row_to_listing(row)
+        return list(out.values())
+
+    def has_listings(self, operation: str) -> bool:
+        with self._lock:
+            return self._conn.execute("SELECT 1 FROM listings WHERE operation = ? LIMIT 1", (operation,)).fetchone() is not None
+
+    # --- key/value settings -------------------------------------------------
+
+    def get_kv(self, key: str) -> str | None:
+        with self._lock:
+            row = self._conn.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def set_kv(self, key: str, value: str) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, value),
+            )
+
+    # --- browser push subscriptions -------------------------------------------
+
+    def get_push_subscription(self, endpoint: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE endpoint = ?", (endpoint,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def save_push_subscription(
+        self, endpoint: str, p256dh: str, auth: str, lang: str | None, max_count: int
+    ) -> bool:
+        """Insert or update (lang None keeps the stored one, or English).
+
+        Returns False if the table is full and this is a new endpoint."""
+        with self._lock, self._conn:
+            row = self._conn.execute("SELECT lang FROM push_subscriptions WHERE endpoint = ?", (endpoint,)).fetchone()
+            exists = row is not None
+            lang = lang or (row["lang"] if row else "en")
+            if not exists and self._conn.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] >= max_count:
+                return False
+            self._conn.execute(
+                "INSERT INTO push_subscriptions (endpoint, p256dh, auth, lang, created_at) VALUES (?, ?, ?, ?, ?)"
+                " ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, lang = excluded.lang",
+                (endpoint, p256dh, auth, lang, now().isoformat()),
+            )
+        return True
+
+    def delete_push_subscription(self, endpoint: str) -> bool:
+        with self._lock, self._conn:
+            return self._conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (endpoint,)).rowcount > 0
+
+    def list_push_subscriptions(self) -> list[dict]:
+        with self._lock:
+            rows = self._conn.execute("SELECT endpoint, p256dh, auth, lang FROM push_subscriptions").fetchall()
+        return [dict(r) for r in rows]
 
     # --- saved searches -----------------------------------------------------
 

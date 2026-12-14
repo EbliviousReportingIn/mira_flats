@@ -8,8 +8,8 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
-from fastapi.responses import HTMLResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, HTMLResponse
 
 from .areas import DISTRICTS
 from .booking import TRANSITIONS, BookingError, BookingService
@@ -22,12 +22,15 @@ from .models import (
     InquiryIn,
     InquiryStatus,
     InquiryUpdate,
+    PushSubscriptionIn,
+    PushUnsubscribe,
     SavedSearch,
     SavedSearchIn,
     SearchQuery,
     StoredListing,
 )
 from .notify import Mailer, Notifier
+from .push import MAX_SUBSCRIPTIONS, PushService, SubscriptionError, validate_subscription
 from .service import ApartmentService
 from .sources.agency import AgencySource, load_agency_configs
 from .sources.base import Source
@@ -68,12 +71,20 @@ def build_sources(settings: Settings) -> list[Source]:
 
 
 class Container:
-    def __init__(self, settings: Settings, sources: list[Source] | None = None, mailer: Mailer | None = None):
+    def __init__(
+        self,
+        settings: Settings,
+        sources: list[Source] | None = None,
+        mailer: Mailer | None = None,
+        push_client=None,
+    ):
         self.settings = settings
         self.db = Database(settings.db_path)
         self.mailer = mailer or Mailer(settings)
+        self.push = PushService(self.db, settings.vapid_subject, client=push_client)
         self.service = ApartmentService(
-            settings, self.db, build_sources(settings) if sources is None else sources, Notifier(settings, self.mailer)
+            settings, self.db, build_sources(settings) if sources is None else sources, Notifier(settings, self.mailer),
+            push=self.push,
         )
         self.booking = BookingService(self.db, self.mailer)
 
@@ -153,6 +164,54 @@ def create_app(container: Container | None = None) -> FastAPI:
     @app.get("/", include_in_schema=False)
     def ui():
         return HTMLResponse((STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+
+    # --- installable app (PWA) -------------------------------------------------
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    def manifest():
+        return FileResponse(STATIC_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker():
+        # Served from the root so it controls the whole site; never cached, so updates land.
+        return FileResponse(
+            STATIC_DIR / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"}
+        )
+
+    @app.get("/icons/{name}", include_in_schema=False)
+    def icon(name: str):
+        path = STATIC_DIR / "icons" / name
+        if "/" in name or "\\" in name or name.startswith(".") or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
+
+    # --- browser notifications ------------------------------------------------
+
+    @app.get("/push/key", summary="VAPID public key for PushManager.subscribe()")
+    def push_key():
+        return {"public_key": c().push.public_key}
+
+    @app.post("/push/subscribe", status_code=201, summary="Get a browser notification for every new listing")
+    def push_subscribe(body: PushSubscriptionIn, request: Request):
+        try:
+            validate_subscription(body.endpoint, body.keys.p256dh, body.keys.auth)
+        except SubscriptionError as exc:
+            raise HTTPException(400, str(exc))
+        db = c().db
+        lang = body.lang
+        if body.replaces and body.replaces != body.endpoint:
+            old = db.get_push_subscription(body.replaces)
+            if old is not None:
+                lang = lang or old["lang"]
+                db.delete_push_subscription(body.replaces)
+        if not db.save_push_subscription(body.endpoint, body.keys.p256dh, body.keys.auth, lang, MAX_SUBSCRIPTIONS):
+            raise HTTPException(503, "Too many subscriptions")
+        c().push.remember_origin(str(request.base_url))
+        return {"ok": True}
+
+    @app.post("/push/unsubscribe", summary="Stop browser notifications")
+    def push_unsubscribe(body: PushUnsubscribe):
+        return {"removed": c().db.delete_push_subscription(body.endpoint)}
 
     @app.get("/health")
     def health():

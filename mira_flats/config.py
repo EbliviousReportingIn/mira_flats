@@ -70,6 +70,10 @@ class Settings:
     # Optional Telegram alerts
     telegram_bot_token: str | None = None
 
+    # Browser notifications about new listings (Web Push). The contact push services see:
+    # "mailto:you@example.com" or the site's https address (defaults to the latter).
+    vapid_subject: str | None = None
+
     @classmethod
     def from_env(cls) -> "Settings":
         load_dotenv()
@@ -94,4 +98,5 @@ class Settings:
             smtp_starttls=_bool("SMTP_STARTTLS", True),
             email_dry_run=_bool("EMAIL_DRY_RUN", False),
             telegram_bot_token=_env("TELEGRAM_BOT_TOKEN"),
+            vapid_subject=_env("MIRA_FLATS_VAPID_SUBJECT"),
         )

@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mira Flats</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#c4471d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mira Flats">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c4471d'/%3E%3Cpath d='M8 23V13l8-5 8 5v10h-5v-6h-6v6z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -87,6 +94,36 @@ nav.tabs button[aria-current="page"] { color: var(--text); background: var(--sur
 .lang-switch button + button { border-left: 1px solid var(--border); }
 .lang-switch button:hover { background: var(--surface-2); color: var(--text); }
 .lang-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+/* install-the-app / notifications banner */
+.bell-btn { position: relative; }
+.bell-btn[aria-pressed="true"] svg { stroke: var(--accent); fill: var(--accent-soft); }
+.pwa-banner {
+  max-width: 1440px; margin: 16px auto 0; padding: 0 24px;
+}
+.pwa-card {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px;
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 48px 16px 16px;
+}
+.pwa-mark { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; }
+.pwa-mark svg { width: 22px; height: 22px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pwa-card h2 { font-size: 16px; margin-bottom: 4px; }
+.pwa-card p { margin: 0 0 10px; color: var(--muted); max-width: 70ch; }
+.pwa-close { position: absolute; top: 10px; right: 10px; }
+.pwa-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+.pwa-howto { margin-top: 10px; }
+.pwa-howto .flabel { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+.pwa-howto .seg { display: inline-flex; margin-bottom: 10px; }
+.pwa-howto .seg button { padding: 6px 14px; white-space: nowrap; }
+.pwa-actions .btn { white-space: normal; text-align: left; }
+.pwa-steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.pwa-steps li::marker { color: var(--accent); font-weight: 700; }
+.pwa-steps svg.inline { width: 16px; height: 16px; vertical-align: -3px; stroke: var(--info); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pwa-steps kbd { font: inherit; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
+.pwa-note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+@media (max-width: 860px) { .pwa-banner { padding: 0 16px; margin-top: 12px; } }
+@media (max-width: 560px) { .pwa-card { grid-template-columns: minmax(0, 1fr); padding: 14px 44px 14px 14px; } .pwa-mark { display: none; } }
 
 /* buttons & inputs */
 .btn {
@@ -333,10 +370,15 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
   <div class="lang-switch" id="lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label">
     <button type="button" data-lang="en" lang="en" title="English">EN</button><button type="button" data-lang="es" lang="es" title="Español">ES</button>
   </div>
+  <button class="theme-btn bell-btn" id="bell-btn" type="button" title="New-listing notifications" aria-label="New-listing notifications" aria-pressed="false" data-i18n-attr="title aria-label" hidden>
+    <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+  </button>
   <button class="theme-btn" id="theme-btn" title="Toggle light/dark" aria-label="Toggle light/dark theme" data-i18n-attr="title aria-label">
     <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
   </button>
 </header>
+
+<section class="pwa-banner" id="pwa-banner" hidden aria-labelledby="pwa-title"></section>
 
 <main>
   <!-- SEARCH -->
@@ -881,6 +923,52 @@ const ES = {
   "Removed from favourites": "Quitado de favoritos",
   "Unmarked as contacted": "Desmarcado como contactado",
   "Undo": "Deshacer",
+  // install as an app / notifications
+  "New-listing notifications": "Avisos de pisos nuevos",
+  "Get notified about new listings": "Recibe un aviso de cada piso nuevo",
+  "Install Mira Flats as an app on your phone to get a notification every time a new listing is published. It's free, takes a few taps and needs no app store.":
+    "Instala Mira Flats como app en tu móvil para recibir una notificación cada vez que se publique un anuncio nuevo. Es gratis, son unos pocos toques y no hace falta ninguna tienda de apps.",
+  "Turn on notifications to hear about every new flat as soon as it's published on Mira Flats.":
+    "Activa las notificaciones para enterarte de cada piso nuevo en cuanto se publique en Mira Flats.",
+  "Turn on notifications": "Activar notificaciones",
+  "Turn on notifications in this browser": "Activar notificaciones en este navegador",
+  "Turn off notifications": "Desactivar notificaciones",
+  "Install app": "Instalar app",
+  "How to install it": "Cómo instalarla",
+  "Phone": "Móvil",
+  "iPhone / iPad": "iPhone / iPad",
+  "Open this page in ": "Abre esta página en ",
+  " (iOS 16.4 or later).": " (iOS 16.4 o posterior).",
+  "Tap the Share button ": "Toca el botón Compartir ",
+  " at the bottom of the screen (top right on iPad).": " en la parte inferior de la pantalla (arriba a la derecha en iPad).",
+  "Scroll down, tap ": "Desplázate hacia abajo, toca ",
+  "Add to Home Screen": "Añadir a pantalla de inicio",
+  ", then ": " y luego ",
+  "Add": "Añadir",
+  "Tap the menu ": "Toca el menú ",
+  " at the top right.": " arriba a la derecha.",
+  "Tap ": "Toca ",
+  " (or ": " (o ",
+  "Add to Home screen": "Añadir a pantalla de inicio",
+  "), then ": ") y luego ",
+  "Install": "Instalar",
+  "Open Mira Flats from your home screen and tap ": "Abre Mira Flats desde tu pantalla de inicio y toca ",
+  "On iPhone and iPad, notifications only work once Mira Flats is on your Home Screen.":
+    "En iPhone y iPad, las notificaciones solo funcionan cuando Mira Flats está en tu pantalla de inicio.",
+  "Notifications are on": "Notificaciones activadas",
+  "You'll get a notification on this device every time a new listing is published on Mira Flats.":
+    "Recibirás una notificación en este dispositivo cada vez que se publique un anuncio nuevo en Mira Flats.",
+  "Notifications are blocked": "Notificaciones bloqueadas",
+  "To hear about new listings, allow notifications for this site in your browser or phone settings, then reload the page.":
+    "Para enterarte de los anuncios nuevos, permite las notificaciones de este sitio en los ajustes del navegador o del móvil y vuelve a cargar la página.",
+  "Notifications are blocked. Allow them for this site in your settings.":
+    "Las notificaciones están bloqueadas. Permítelas para este sitio en los ajustes.",
+  "Notifications weren't turned on.": "No se han activado las notificaciones.",
+  "Notifications are on. We'll tell you when new flats are listed.": "Notificaciones activadas. Te avisaremos cuando se publiquen pisos nuevos.",
+  "Notifications are off.": "Notificaciones desactivadas.",
+  "Couldn't turn on notifications: {msg}": "No se han podido activar las notificaciones: {msg}",
+  "Mira Flats is installed. Open it from your home screen to turn on notifications.":
+    "Mira Flats está instalada. Ábrela desde tu pantalla de inicio para activar las notificaciones.",
 };
 const LANGS = ["en", "es"];
 let LANG = "en";
@@ -1868,14 +1956,204 @@ $$("#lang-switch button").forEach((b) => b.addEventListener("click", () => {
   if (currentView === "saved") renderSaved();
   if (currentView === "inquiries") renderInquiries();
   if (!PUBLIC()) refreshInquiryCount();
+  renderPwa();
+  if (pwa.sub) pwaSync(pwa.sub).catch(() => {});
 }));
 
 $("#refresh-btn").addEventListener("click", fetchFromSources);
 $("#save-search-btn").addEventListener("click", () => go("saved"));
 
+// ---------------------------------------------------------------- install as an app + new-listing notifications
+// Web Push needs a service worker everywhere, and on iPhone/iPad it only works once the site
+// has been added to the Home Screen (iOS 16.4+). The banner explains how on both platforms.
+const pwa = {
+  reg: null,           // ServiceWorkerRegistration
+  sub: null,           // current PushSubscription, if notifications are on
+  installEvent: null,  // Android/desktop Chrome's deferred install prompt
+  open: false,
+  tab: null,
+  busy: false,
+  DISMISS_KEY: "mira-pwa-dismissed",
+  DISMISS_DAYS: 30,
+  ua: navigator.userAgent,
+  get ios() { return /iPhone|iPad|iPod/.test(this.ua) || (/Macintosh/.test(this.ua) && navigator.maxTouchPoints > 1); },
+  get android() { return /Android/.test(this.ua); },
+  get standalone() { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; },
+  get pushable() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; },
+  get permission() { return "Notification" in window ? Notification.permission : "default"; },
+  dismissedRecently() {
+    let ts = 0; try { ts = Number(localStorage.getItem(this.DISMISS_KEY)) || 0; } catch {}
+    return Date.now() - ts < this.DISMISS_DAYS * 86400000;
+  },
+};
+
+const ICON_BELL = "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0";
+const ICON_SHARE = "M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1";
+const ICON_DOTS = "M12 5h.01M12 12h.01M12 19h.01";
+const inlineIcon = (d) => { const s = svgIcon(d); s.classList.add("inline"); s.setAttribute("aria-hidden", "true"); return s; };
+
+function urlKey(b64) {
+  const raw = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (b64.length % 4)) % 4));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+async function pwaSync(sub) {
+  // Tell the server about this subscription (also re-sent on each visit and language change).
+  await api("/push/subscribe", { method: "POST", body: { ...sub.toJSON(), lang: LANG } });
+}
+
+async function pwaEnable() {
+  if (pwa.busy) return;
+  pwa.busy = true; renderPwa();
+  try {
+    // Must run straight from the click: iOS only shows the prompt for a user gesture.
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      toast(perm === "denied" ? t("Notifications are blocked. Allow them for this site in your settings.") : t("Notifications weren't turned on."), perm === "denied");
+      return;
+    }
+    const reg = pwa.reg || (await navigator.serviceWorker.ready);
+    const { public_key } = await api("/push/key");
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlKey(public_key) });
+    await pwaSync(sub);
+    pwa.sub = sub;
+    toast(t("Notifications are on. We'll tell you when new flats are listed."));
+    pwa.open = false;
+  } catch (e) {
+    toast(t("Couldn't turn on notifications: {msg}", { msg: e.message }), true);
+  } finally {
+    pwa.busy = false; renderPwa();
+  }
+}
+
+async function pwaDisable() {
+  if (!pwa.sub) return;
+  const endpoint = pwa.sub.endpoint;
+  try { await pwa.sub.unsubscribe(); } catch {}
+  try { await api("/push/unsubscribe", { method: "POST", body: { endpoint } }); } catch {}
+  pwa.sub = null;
+  try { localStorage.setItem(pwa.DISMISS_KEY, String(Date.now())); } catch {}
+  pwa.open = false;
+  toast(t("Notifications are off."));
+  renderPwa();
+}
+
+async function pwaInstall() {
+  const ev = pwa.installEvent;
+  if (!ev) return;
+  pwa.installEvent = null;
+  ev.prompt();
+  try { await ev.userChoice; } catch {}
+  renderPwa();
+}
+
+function pwaDismiss() {
+  pwa.open = false;
+  try { localStorage.setItem(pwa.DISMISS_KEY, String(Date.now())); } catch {}
+  renderPwa();
+  $("#bell-btn").focus();
+}
+
+function pwaSteps(platform) {
+  const enableLast = h("li", null, t("Open Mira Flats from your home screen and tap "), h("kbd", null, t("Turn on notifications")), ".");
+  if (platform === "ios") {
+    return h("ol", { class: "pwa-steps" },
+      h("li", null, t("Open this page in "), h("b", null, "Safari"), t(" (iOS 16.4 or later).")),
+      h("li", null, t("Tap the Share button "), inlineIcon(ICON_SHARE), t(" at the bottom of the screen (top right on iPad).")),
+      h("li", null, t("Scroll down, tap "), h("kbd", null, t("Add to Home Screen")), t(", then "), h("kbd", null, t("Add")), "."),
+      enableLast);
+  }
+  return h("ol", { class: "pwa-steps" },
+    h("li", null, t("Open this page in "), h("b", null, "Chrome"), "."),
+    h("li", null, t("Tap the menu "), inlineIcon(ICON_DOTS), t(" at the top right.")),
+    h("li", null, t("Tap "), h("kbd", null, LANG === "es" ? "Instalar aplicación" : "Install app"), t(" (or "), h("kbd", null, t("Add to Home screen")), t("), then "), h("kbd", null, t("Install")), "."),
+    enableLast);
+}
+
+function renderPwa() {
+  const banner = $("#pwa-banner"), bell = $("#bell-btn");
+  const on = !!pwa.sub;
+  const canSubscribe = pwa.pushable;
+  // The bell is useful wherever notifications are possible, now or after installing.
+  bell.hidden = !(canSubscribe || pwa.ios || pwa.android);
+  bell.setAttribute("aria-pressed", String(on));
+  bell.setAttribute("aria-expanded", String(pwa.open));
+  banner.hidden = !pwa.open;
+  if (!pwa.open) { banner.replaceChildren(); return; }
+
+  const denied = pwa.permission === "denied";
+  const showHowto = !pwa.standalone && !on;
+  let title, lead;
+  const actions = [];
+  if (on) {
+    title = t("Notifications are on");
+    lead = t("You'll get a notification on this device every time a new listing is published on Mira Flats.");
+    actions.push(h("button", { class: "btn", type: "button", onclick: pwaDisable }, t("Turn off notifications")));
+  } else if (denied) {
+    title = t("Notifications are blocked");
+    lead = t("To hear about new listings, allow notifications for this site in your browser or phone settings, then reload the page.");
+  } else {
+    title = t("Get notified about new listings");
+    lead = pwa.standalone
+      ? t("Turn on notifications to hear about every new flat as soon as it's published on Mira Flats.")
+      : t("Install Mira Flats as an app on your phone to get a notification every time a new listing is published. It's free, takes a few taps and needs no app store.");
+    if (canSubscribe) {
+      actions.push(h("button", { class: "btn primary", type: "button", onclick: pwaEnable, disabled: pwa.busy },
+        svgIcon(ICON_BELL), pwa.standalone ? t("Turn on notifications") : t("Turn on notifications in this browser")));
+    }
+    if (pwa.installEvent && !pwa.standalone) {
+      actions.push(h("button", { class: "btn" + (canSubscribe ? "" : " primary"), type: "button", onclick: pwaInstall }, svgIcon(ICON.home), t("Install app")));
+    }
+  }
+
+  let howto = null;
+  if (showHowto && !denied) {
+    const tab = pwa.tab || (pwa.ios ? "ios" : "android");
+    const seg = h("div", { class: "seg", role: "group", "aria-label": t("Phone") },
+      ...[["ios", t("iPhone / iPad")], ["android", "Android"]].map(([k, label]) =>
+        h("button", { type: "button", "aria-pressed": String(tab === k), onclick: () => { pwa.tab = k; renderPwa(); } }, label)));
+    howto = h("div", { class: "pwa-howto" },
+      h("div", { class: "flabel" }, t("How to install it")), seg, pwaSteps(tab),
+      tab === "ios" && pwa.ios && !canSubscribe
+        ? h("div", { class: "pwa-note" }, t("On iPhone and iPad, notifications only work once Mira Flats is on your Home Screen."))
+        : null);
+  }
+
+  banner.replaceChildren(h("div", { class: "pwa-card" },
+    h("div", { class: "pwa-mark" }, svgIcon(ICON_BELL)),
+    h("div", null,
+      h("h2", { id: "pwa-title" }, title),
+      h("p", null, lead),
+      actions.length ? h("div", { class: "pwa-actions" }, actions) : null,
+      howto),
+    h("button", { class: "btn ghost sm pwa-close", type: "button", "aria-label": t("Close"), title: t("Close"), onclick: pwaDismiss }, svgIcon(ICON.close))));
+}
+
+async function initPwa() {
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pwa.installEvent = e; renderPwa(); });
+  window.addEventListener("appinstalled", () => { pwa.installEvent = null; toast(t("Mira Flats is installed. Open it from your home screen to turn on notifications.")); renderPwa(); });
+  $("#bell-btn").addEventListener("click", () => { pwa.open = !pwa.open; renderPwa(); });
+  if ("serviceWorker" in navigator) {
+    try {
+      pwa.reg = await navigator.serviceWorker.register("/sw.js");
+      if (pwa.pushable) {
+        pwa.sub = await pwa.reg.pushManager.getSubscription();
+        if (pwa.sub && pwa.permission === "granted") pwaSync(pwa.sub).catch(() => {});
+      }
+    } catch (e) { console.warn("service worker:", e); }
+  }
+  // Show the banner unprompted unless it's already done, can't work here, or was closed recently.
+  const possible = pwa.pushable || pwa.ios || pwa.android;
+  pwa.open = possible && !pwa.sub && pwa.permission !== "denied" && !pwa.dismissedRecently();
+  renderPwa();
+}
+
 // ---------------------------------------------------------------- boot
 (async function init() {
+  // A notification about one flat links to /?listing=ID: open it, then tidy the URL.
+  const openId = Number(new URLSearchParams(location.search).get("listing")) || null;
   state.filters = filtersFromURL();
+  initPwa();
   bindFilters();
   try { state.meta = await api("/meta"); } catch (e) { toast(t("Couldn't reach the server: {msg}", { msg: e.message }), true); }
   barriToDistrict = {};
@@ -1891,7 +2169,9 @@ $("#save-search-btn").addEventListener("click", () => go("saved"));
   showView(location.hash.slice(1) || "search");
   if (!PUBLIC()) { loadProfile(); refreshInquiryCount(); }
   renderUpdatedNote();
+  if (openId) filtersToURL();
   runSearch();
+  if (openId) openListing(openId);
 })();
 </script>
 </body>

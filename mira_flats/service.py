@@ -36,22 +36,27 @@ def _completeness(l: StoredListing) -> int:
 
 
 class ApartmentService:
-    def __init__(self, settings: Settings, db: Database, sources: list[Source], notifier: Notifier):
+    def __init__(self, settings: Settings, db: Database, sources: list[Source], notifier: Notifier, push=None):
         self.settings = settings
         self.db = db
         self.sources = sources
         self.notifier = notifier
+        self.push = push  # PushService: browser notifications about new flats
         self._refresh_lock = asyncio.Lock()
 
     async def aclose(self) -> None:
         for s in self.sources:
             await s.aclose()
+        if self.push is not None:
+            await self.push.aclose()
 
     async def refresh(self, query: SearchQuery) -> RefreshResult:
         """Pull fresh listings for `query` from every (selected) source into the DB."""
         selected = [s for s in self.sources if not query.sources or s.name in query.sources]
         result = RefreshResult()
         async with self._refresh_lock:
+            # The very first fetch fills an empty site: that's not news worth a notification.
+            had_listings = {op: self.db.has_listings(op) for op in ("rent", "sale")}
             fetched = await asyncio.gather(*(s.fetch(query) for s in selected), return_exceptions=True)
             for source, listings in zip(selected, fetched):
                 sr = result.sources.setdefault(source.name, SourceResult())
@@ -68,6 +73,12 @@ class ApartmentService:
                     elif outcome == "price_changed":
                         sr.price_changed += 1
             self.db.expire_stale(self.settings.stale_after_days)
+            fresh = [l for l in self.db.first_appearances(result.new_listing_ids) if had_listings.get(l.operation)]
+        if self.push is not None and fresh:
+            try:
+                await self.push.new_listings(fresh)
+            except Exception:
+                log.exception("browser notifications failed")
         return result
 
     def search(self, query: SearchQuery) -> list[StoredListing]:
