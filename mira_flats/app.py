@@ -198,13 +198,16 @@ def create_app(container: Container | None = None) -> FastAPI:
         except SubscriptionError as exc:
             raise HTTPException(400, str(exc))
         db = c().db
-        lang = body.lang
+        lang, filters = body.lang, body.filters
         if body.replaces and body.replaces != body.endpoint:
             old = db.get_push_subscription(body.replaces)
             if old is not None:
                 lang = lang or old["lang"]
+                filters = filters or old["filters"]
                 db.delete_push_subscription(body.replaces)
-        if not db.save_push_subscription(body.endpoint, body.keys.p256dh, body.keys.auth, lang, MAX_SUBSCRIPTIONS):
+        if not db.save_push_subscription(
+            body.endpoint, body.keys.p256dh, body.keys.auth, lang, MAX_SUBSCRIPTIONS, filters
+        ):
             raise HTTPException(503, "Too many subscriptions")
         return {"ok": True}
 

@@ -17,6 +17,7 @@ from .models import (
     Listing,
     NotifyChannels,
     PricePoint,
+    PushFilters,
     SavedSearch,
     SavedSearchIn,
     SearchQuery,
@@ -81,7 +82,8 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
     p256dh TEXT NOT NULL,
     auth TEXT NOT NULL,
     lang TEXT NOT NULL DEFAULT 'en',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    filters TEXT
 );
 CREATE TABLE IF NOT EXISTS kv (
     key TEXT PRIMARY KEY,
@@ -110,6 +112,10 @@ class Database:
         self._lock = threading.RLock()
         with self._lock, self._conn:
             self._conn.executescript(SCHEMA)
+            # Columns added after the first release of a table.
+            cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(push_subscriptions)")}
+            if "filters" not in cols:
+                self._conn.execute("ALTER TABLE push_subscriptions ADD COLUMN filters TEXT")
 
     def close(self) -> None:
         self._conn.close()
@@ -250,29 +256,45 @@ class Database:
 
     # --- browser push subscriptions -------------------------------------------
 
+    @staticmethod
+    def _row_to_push(row: sqlite3.Row) -> dict:
+        d = dict(row)
+        d["filters"] = PushFilters.model_validate_json(d["filters"]) if d.get("filters") else PushFilters()
+        return d
+
     def get_push_subscription(self, endpoint: str) -> dict | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT endpoint, p256dh, auth, lang FROM push_subscriptions WHERE endpoint = ?", (endpoint,)
+                "SELECT endpoint, p256dh, auth, lang, filters FROM push_subscriptions WHERE endpoint = ?", (endpoint,)
             ).fetchone()
-        return dict(row) if row else None
+        return self._row_to_push(row) if row else None
 
     def save_push_subscription(
-        self, endpoint: str, p256dh: str, auth: str, lang: str | None, max_count: int
+        self,
+        endpoint: str,
+        p256dh: str,
+        auth: str,
+        lang: str | None,
+        max_count: int,
+        filters: PushFilters | None = None,
     ) -> bool:
-        """Insert or update (lang None keeps the stored one, or English).
+        """Insert or update. lang / filters None keep the stored ones (or English / everything).
 
         Returns False if the table is full and this is a new endpoint."""
         with self._lock, self._conn:
-            row = self._conn.execute("SELECT lang FROM push_subscriptions WHERE endpoint = ?", (endpoint,)).fetchone()
+            row = self._conn.execute(
+                "SELECT lang, filters FROM push_subscriptions WHERE endpoint = ?", (endpoint,)
+            ).fetchone()
             exists = row is not None
             lang = lang or (row["lang"] if row else "en")
+            filters_json = filters.model_dump_json() if filters is not None else (row["filters"] if row else None)
             if not exists and self._conn.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] >= max_count:
                 return False
             self._conn.execute(
-                "INSERT INTO push_subscriptions (endpoint, p256dh, auth, lang, created_at) VALUES (?, ?, ?, ?, ?)"
-                " ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, lang = excluded.lang",
-                (endpoint, p256dh, auth, lang, now().isoformat()),
+                "INSERT INTO push_subscriptions (endpoint, p256dh, auth, lang, created_at, filters)"
+                " VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh,"
+                " auth = excluded.auth, lang = excluded.lang, filters = excluded.filters",
+                (endpoint, p256dh, auth, lang, now().isoformat(), filters_json),
             )
         return True
 
@@ -282,8 +304,8 @@ class Database:
 
     def list_push_subscriptions(self) -> list[dict]:
         with self._lock:
-            rows = self._conn.execute("SELECT endpoint, p256dh, auth, lang FROM push_subscriptions").fetchall()
-        return [dict(r) for r in rows]
+            rows = self._conn.execute("SELECT endpoint, p256dh, auth, lang, filters FROM push_subscriptions").fetchall()
+        return [self._row_to_push(r) for r in rows]
 
     # --- saved searches -----------------------------------------------------
 

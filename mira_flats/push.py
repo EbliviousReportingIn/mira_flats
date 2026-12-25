@@ -18,14 +18,15 @@ import logging
 import os
 import time
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import http_ece
 import httpx
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
 
-from .models import StoredListing
+from .matching import matches
+from .models import PushFilters, SearchQuery, StoredListing
 
 log = logging.getLogger(__name__)
 
@@ -141,7 +142,7 @@ def _eur(value: float) -> str:
     return f"{round(value):,}".replace(",", ".") + " €"
 
 
-def build_message(operation: str, listings: list[StoredListing], lang: str) -> dict:
+def build_message(operation: str, listings: list[StoredListing], lang: str, query: SearchQuery | None = None) -> dict:
     tx = TEXT.get(lang, TEXT["en"])
     per_month = tx["mo"] if operation == "rent" else ""
     if len(listings) == 1:
@@ -165,7 +166,17 @@ def build_message(operation: str, listings: list[StoredListing], lang: str) -> d
         bits.append(tx["from"].format(price=_eur(min(prices)) + per_month))
     if areas:
         bits.append(", ".join(areas[:SUMMARY_AREAS]) + ("…" if len(areas) > SUMMARY_AREAS else ""))
-    url = "/?new=1" + ("&operation=sale" if operation == "sale" else "")
+    # Open the "new in 48h" view with the subscriber's filters, so the list shows what was announced.
+    params: list[tuple[str, str]] = [("new", "1")]
+    if operation == "sale":
+        params.append(("operation", "sale"))
+    if query is not None:
+        if query.max_price is not None:
+            params.append(("max_price", f"{query.max_price:g}"))
+        if query.min_bedrooms is not None:
+            params.append(("min_bedrooms", str(query.min_bedrooms)))
+        params += [("area", a) for a in query.areas]
+    url = "/?" + urlencode(params)
     return {"title": tx["many"][operation].format(n=len(listings)), "body": " · ".join(bits), "url": url,
             "tag": f"new-{operation}"}
 
@@ -229,7 +240,8 @@ class PushService:
         return True
 
     async def new_listings(self, listings: list[StoredListing]) -> int:
-        """Tell every subscriber about new flats: one notification per operation. Returns pushes sent."""
+        """Tell every subscriber about the new flats that match their filters: at most one
+        notification per operation each. Returns pushes sent."""
         subs = self.db.list_push_subscriptions()
         if not subs or not listings:
             return 0
@@ -244,11 +256,21 @@ class PushService:
 
         sent = 0
         for operation, group in by_op.items():
-            messages = {lang: build_message(operation, group, lang) for lang in TEXT}
-            results = await asyncio.gather(
-                *(one(sub, messages.get(sub["lang"], messages["en"])) for sub in subs), return_exceptions=True
-            )
-            for res in results:
+            cache: dict[tuple, dict] = {}  # subscribers with the same matches and language share a message
+            jobs = []
+            for sub in subs:
+                filters: PushFilters = sub["filters"]
+                if operation not in filters.operations:
+                    continue
+                query = filters.query(operation)
+                hits = [l for l in group if matches(l, query)]
+                if not hits:
+                    continue
+                key = (sub["lang"], tuple(l.id for l in hits), query.model_dump_json())
+                if key not in cache:
+                    cache[key] = build_message(operation, hits, sub["lang"], query)
+                jobs.append(one(sub, cache[key]))
+            for res in await asyncio.gather(*jobs, return_exceptions=True):
                 if isinstance(res, BaseException):
                     log.warning("push failed: %s", res)
                 elif res:

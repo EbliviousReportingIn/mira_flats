@@ -163,3 +163,83 @@ def _q():
     from mira_flats.models import SearchQuery
 
     return SearchQuery(operation="rent")
+
+
+def _subscribe(c, browser, lang="en", filters=None):
+    c.db.save_push_subscription(browser.endpoint, browser.json["keys"]["p256dh"], browser.json["keys"]["auth"],
+                                lang, 10, filters)
+
+
+def test_filters_choose_what_each_device_hears_about(tmp_path):
+    from mira_flats.models import PushFilters, SearchQuery
+
+    rent = FakeSource("agency", [L("agency", "r0", price=1000, size_m2=50, bedrooms=1, lat=41.39, lon=2.16,
+                                   neighborhood="Vila de Gràcia")])
+    sale = FakeSource("sales", [L("sales", "s0", operation="sale", price=300000, size_m2=80, bedrooms=2,
+                                  lat=41.38, lon=2.16, neighborhood="Sant Antoni")])
+    mock = PushServiceMock()
+    c = Container(Settings(db_path=str(tmp_path / "t.db"), agencies_file=None), sources=[rent, sale],
+                  push_client=mock.client())
+    everything, rent_only, cheap_gracia = Browser(), Browser("https://fcm.googleapis.com/fcm/send/r"), \
+        Browser("https://fcm.googleapis.com/fcm/send/g")
+    _subscribe(c, everything)
+    _subscribe(c, rent_only, filters=PushFilters(operations=["rent"]))
+    _subscribe(c, cheap_gracia, filters=PushFilters(operations=["rent"], max_price_rent=1500, min_bedrooms=2,
+                                                    areas=["Gràcia"]))
+    for op in ("rent", "sale"):
+        asyncio.run(c.service.refresh(SearchQuery(operation=op)))  # first fill: silent
+    assert mock.requests == []
+
+    rent.listings += [
+        L("agency", "r1", price=1400, size_m2=70, bedrooms=2, lat=41.402, lon=2.157, neighborhood="Vila de Gràcia"),
+        L("agency", "r2", price=1300, size_m2=60, bedrooms=2, lat=41.375, lon=2.17, neighborhood="El Raval"),
+    ]
+    sale.listings.append(L("sales", "s1", operation="sale", price=250000, size_m2=60, bedrooms=2, lat=41.37,
+                           lon=2.15, neighborhood="Sants"))
+    for op in ("rent", "sale"):
+        asyncio.run(c.service.refresh(SearchQuery(operation=op)))
+
+    got: dict[str, list[dict]] = {}
+    for req in mock.requests:
+        b = {x.endpoint: x for x in (everything, rent_only, cheap_gracia)}[str(req.url)]
+        got.setdefault(b.endpoint, []).append(b.decrypt(req.content))
+    assert sorted(m["title"] for m in got[everything.endpoint]) == ["2 new flats for rent", "New flat for sale"]
+    assert [m["title"] for m in got[rent_only.endpoint]] == ["2 new flats for rent"]
+    (only,) = got[cheap_gracia.endpoint]
+    assert only["title"] == "New flat for rent" and "Gràcia" in only["body"]
+
+
+def test_summary_link_carries_the_filters():
+    from datetime import datetime, timezone
+
+    from mira_flats.models import PushFilters, StoredListing
+
+    now = datetime.now(timezone.utc)
+    ls = [StoredListing(source="a", source_id=str(i), url="https://a.test", price=1000 + i, id=i, fingerprint=str(i),
+                        first_seen=now, last_seen=now) for i in range(2)]
+    q = PushFilters(operations=["rent"], max_price_rent=1600, min_bedrooms=2, areas=["Gràcia"]).query("rent")
+    assert build_message("rent", ls, "en", q)["url"] == "/?new=1&max_price=1600&min_bedrooms=2&area=Gr%C3%A0cia"
+
+
+def test_subscribe_api_keeps_filters_and_old_databases_migrate(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)  # the table as the first release created it
+    old.execute("CREATE TABLE push_subscriptions (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL,"
+                " lang TEXT NOT NULL DEFAULT 'en', created_at TEXT NOT NULL)")
+    b = Browser()
+    old.execute("INSERT INTO push_subscriptions VALUES (?, ?, ?, 'es', '2026-12-14')",
+                (b.endpoint, b.json["keys"]["p256dh"], b.json["keys"]["auth"]))
+    old.commit(); old.close()
+
+    c = Container(Settings(db_path=str(path), agencies_file=None), sources=[])
+    (sub,) = c.db.list_push_subscriptions()
+    assert sub["lang"] == "es" and sub["filters"].operations == ["rent", "sale"]  # old devices still get everything
+    with TestClient(create_app(c)) as client:
+        body = {**b.json, "filters": {"operations": ["rent"], "max_price_rent": 1200}}
+        assert client.post("/push/subscribe", json=body).status_code == 201
+        assert client.post("/push/subscribe", json={**b.json, "lang": "en"}).status_code == 201  # no filters: kept
+        f = c.db.get_push_subscription(b.endpoint)["filters"]
+        assert f.operations == ["rent"] and f.max_price_rent == 1200
+        assert client.post("/push/subscribe", json={**b.json, "filters": {"operations": []}}).status_code == 422

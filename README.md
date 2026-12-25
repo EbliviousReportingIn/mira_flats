@@ -175,6 +175,10 @@ standard Web Push notifications, with no third-party service to sign up for:
   rent · 1.450 €/mo · 2 bd · 70 m² · Gràcia" or "12 new flats for rent". Tapping it opens the
   flat, or the "new in 48h" view. A flat that's only new on a second agency doesn't count, and
   the very first fetch, which fills an empty site, sends nothing.
+- Each device chooses what it hears about: after turning notifications on (or from the bell),
+  pick flats for rent, for sale or both, a maximum price for each, a minimum number of
+  bedrooms and districts. The filters are stored with the subscription and checked on the
+  server, so nothing else is sent. Devices that subscribed earlier keep getting everything.
 - Messages are in the visitor's UI language (English or Spanish).
 - The signing (VAPID) key is generated on first start and stored in the database, so keep the
   database on a persistent volume, or pin it with `MIRA_FLATS_VAPID_PRIVATE_KEY`. Replacing it

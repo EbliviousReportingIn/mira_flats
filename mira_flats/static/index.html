@@ -121,6 +121,11 @@ nav.tabs button[aria-current="page"] { color: var(--text); background: var(--sur
 .pwa-steps li::marker { color: var(--accent); font-weight: 700; }
 .pwa-steps svg.inline { width: 16px; height: 16px; vertical-align: -3px; stroke: var(--info); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pwa-steps kbd { font: inherit; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
+.pwa-filters { display: grid; gap: 8px; margin: 4px 0 12px; max-width: 640px; }
+.pwa-filters .flabel { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 6px; }
+.pwa-filters .seg { max-width: 340px; }
+.pwa-filters .field input { max-width: 260px; }
+.pwa-filters .pwa-note { margin-top: 0; }
 .pwa-note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
 @media (max-width: 860px) { .pwa-banner { padding: 0 16px; margin-top: 12px; } }
 @media (max-width: 560px) { .pwa-card { grid-template-columns: minmax(0, 1fr); padding: 14px 44px 14px 14px; } .pwa-mark { display: none; } }
@@ -964,7 +969,19 @@ const ES = {
   "Notifications are blocked. Allow them for this site in your settings.":
     "Las notificaciones están bloqueadas. Permítelas para este sitio en los ajustes.",
   "Notifications weren't turned on.": "No se han activado las notificaciones.",
-  "Notifications are on. We'll tell you when new flats are listed.": "Notificaciones activadas. Te avisaremos cuando se publiquen pisos nuevos.",
+  "Notifications are on. Choose below which flats you want to hear about.": "Notificaciones activadas. Elige abajo de qué pisos quieres recibir avisos.",
+  "You'll get a notification on this device when a new flat matching the filters below is published on Mira Flats.":
+    "Recibirás una notificación en este dispositivo cuando se publique en Mira Flats un piso nuevo que cumpla los filtros de abajo.",
+  "Notify me about": "Avisarme de",
+  "Flats for rent": "Pisos en alquiler",
+  "Flats for sale": "Pisos en venta",
+  "Choose rent, buy or both.": "Elige alquiler, compra o ambos.",
+  "Any price": "Cualquier precio",
+  "Max rent (€/month)": "Alquiler máximo (€/mes)",
+  "Max price to buy (€)": "Precio máximo de compra (€)",
+  "Only the districts you picked.": "Solo los distritos que has elegido.",
+  "No district picked: the whole city.": "Ningún distrito elegido: toda la ciudad.",
+  "Notification filters saved": "Filtros de notificaciones guardados",
   "Notifications are off.": "Notificaciones desactivadas.",
   "Couldn't turn on notifications: {msg}": "No se han podido activar las notificaciones: {msg}",
   "Mira Flats is installed. Open it from your home screen to turn on notifications.":
@@ -1997,9 +2014,60 @@ function urlKey(b64) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+// What this device wants to hear about. Kept in the browser and sent with the subscription;
+// when nothing is stored, the server keeps what it has (everything, by default).
+const PUSH_FILTERS_KEY = "mira-push-filters";
+const PUSH_FILTER_DEFAULTS = { operations: ["rent", "sale"], max_price_rent: null, max_price_sale: null, min_bedrooms: null, areas: [] };
+function pushFilters() {
+  try { const f = JSON.parse(localStorage.getItem(PUSH_FILTERS_KEY)); if (f && f.operations) return { ...PUSH_FILTER_DEFAULTS, ...f }; } catch {}
+  return null;
+}
+
 async function pwaSync(sub) {
   // Tell the server about this subscription (also re-sent on each visit and language change).
-  await api("/push/subscribe", { method: "POST", body: { ...sub.toJSON(), lang: LANG } });
+  const filters = pushFilters();
+  await api("/push/subscribe", { method: "POST", body: { ...sub.toJSON(), lang: LANG, ...(filters ? { filters } : {}) } });
+}
+
+const announceFiltersSaved = debounce(() => toast(t("Notification filters saved")), 700);
+async function setPushFilters(change) {
+  const f = { ...(pushFilters() || structuredClone(PUSH_FILTER_DEFAULTS)), ...change };
+  try { localStorage.setItem(PUSH_FILTERS_KEY, JSON.stringify(f)); } catch {}
+  renderPwa();
+  if (!pwa.sub) return;
+  try { await pwaSync(pwa.sub); announceFiltersSaved(); } catch (e) { toast(e.message, true); }
+}
+
+function pwaFiltersForm() {
+  const f = pushFilters() || PUSH_FILTER_DEFAULTS;
+  const ops = f.operations;
+  const toggleOp = (op) => {
+    const next = ops.includes(op) ? ops.filter((o) => o !== op) : [...ops, op];
+    if (!next.length) { toast(t("Choose rent, buy or both.")); return; }
+    setPushFilters({ operations: ["rent", "sale"].filter((o) => next.includes(o)) });
+  };
+  const priceInput = (key, label) => h("label", { class: "field" }, h("span", null, label),
+    h("input", { type: "number", min: "0", step: key === "max_price_rent" ? "50" : "10000", inputmode: "numeric",
+      placeholder: t("Any price"), value: f[key] ?? "",
+      onchange: (e) => setPushFilters({ [key]: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) }) }));
+  const prices = [ops.includes("rent") && priceInput("max_price_rent", t("Max rent (€/month)")),
+    ops.includes("sale") && priceInput("max_price_sale", t("Max price to buy (€)"))].filter(Boolean);
+  const districts = Object.keys(state.meta.districts || {});
+  const toggleArea = (d) => setPushFilters({ areas: f.areas.includes(d) ? f.areas.filter((a) => a !== d) : [...f.areas, d] });
+  return h("div", { class: "pwa-filters" },
+    h("div", { class: "flabel" }, t("Notify me about")),
+    h("div", { class: "chips", role: "group", "aria-label": t("Notify me about") },
+      h("button", { type: "button", class: "chip", "aria-pressed": String(ops.includes("rent")), onclick: () => toggleOp("rent") }, t("Flats for rent")),
+      h("button", { type: "button", class: "chip", "aria-pressed": String(ops.includes("sale")), onclick: () => toggleOp("sale") }, t("Flats for sale"))),
+    h("div", { class: prices.length > 1 ? "row2" : "" }, prices),
+    h("div", { class: "flabel" }, t("Bedrooms (min)")),
+    h("div", { class: "seg", role: "group", "aria-label": t("Minimum bedrooms") },
+      ...[[null, t("Any")], [1, "1+"], [2, "2+"], [3, "3+"], [4, "4+"]].map(([v, label]) =>
+        h("button", { type: "button", "aria-pressed": String(f.min_bedrooms === v), onclick: () => setPushFilters({ min_bedrooms: v }) }, label))),
+    districts.length ? h("div", { class: "flabel" }, t("Districts")) : null,
+    districts.length ? h("div", { class: "chips" }, districts.map((d) =>
+      h("button", { type: "button", class: "chip", "aria-pressed": String(f.areas.includes(d)), onclick: () => toggleArea(d) }, d))) : null,
+    districts.length ? h("div", { class: "pwa-note" }, f.areas.length ? t("Only the districts you picked.") : t("No district picked: the whole city.")) : null);
 }
 
 async function pwaEnable() {
@@ -2017,8 +2085,8 @@ async function pwaEnable() {
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlKey(public_key) });
     await pwaSync(sub);
     pwa.sub = sub;
-    toast(t("Notifications are on. We'll tell you when new flats are listed."));
-    pwa.open = false;
+    toast(t("Notifications are on. Choose below which flats you want to hear about."));
+    pwa.open = true;
   } catch (e) {
     toast(t("Couldn't turn on notifications: {msg}", { msg: e.message }), true);
   } finally {
@@ -2087,8 +2155,7 @@ function renderPwa() {
   const actions = [];
   if (on) {
     title = t("Notifications are on");
-    lead = t("You'll get a notification on this device every time a new listing is published on Mira Flats.");
-    actions.push(h("button", { class: "btn", type: "button", onclick: pwaDisable }, t("Turn off notifications")));
+    lead = t("You'll get a notification on this device when a new flat matching the filters below is published on Mira Flats.");
   } else if (denied) {
     title = t("Notifications are blocked");
     lead = t("To hear about new listings, allow notifications for this site in your browser or phone settings, then reload the page.");
@@ -2125,6 +2192,8 @@ function renderPwa() {
       h("h2", { id: "pwa-title" }, title),
       h("p", null, lead),
       actions.length ? h("div", { class: "pwa-actions" }, actions) : null,
+      on ? pwaFiltersForm() : null,
+      on ? h("div", { class: "pwa-actions pwa-off" }, h("button", { class: "btn", type: "button", onclick: pwaDisable }, t("Turn off notifications"))) : null,
       howto),
     h("button", { class: "btn ghost sm pwa-close", type: "button", "aria-label": t("Close"), title: t("Close"), onclick: pwaDismiss }, svgIcon(ICON.close))));
 }
@@ -2169,6 +2238,7 @@ async function initPwa() {
   showView(location.hash.slice(1) || "search");
   if (!PUBLIC()) { loadProfile(); refreshInquiryCount(); }
   renderUpdatedNote();
+  renderPwa();  // district chips in the notification filters need /meta
   if (openId) filtersToURL();
   runSearch();
   if (openId) openListing(openId);

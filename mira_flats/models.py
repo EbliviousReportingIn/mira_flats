@@ -191,6 +191,24 @@ class PushKeys(BaseModel):
     auth: str = Field(max_length=100)
 
 
+class PushFilters(BaseModel):
+    """Which new flats a device is notified about. Empty fields mean "any"."""
+
+    operations: list[Operation] = Field(default_factory=lambda: ["rent", "sale"], min_length=1, max_length=2)
+    max_price_rent: float | None = Field(None, ge=0, description="€/month")
+    max_price_sale: float | None = Field(None, ge=0, description="€")
+    min_bedrooms: int | None = Field(None, ge=0, le=10)
+    areas: list[str] = Field(default_factory=list, max_length=80, description="Districts or barris; empty = whole city")
+
+    def query(self, operation: str) -> SearchQuery:
+        return SearchQuery(
+            operation=operation,
+            max_price=self.max_price_rent if operation == "rent" else self.max_price_sale,
+            min_bedrooms=self.min_bedrooms,
+            areas=self.areas,
+        )
+
+
 class PushSubscriptionIn(BaseModel):
     """A browser's PushSubscription (as from `subscription.toJSON()`), plus the UI language."""
 
@@ -198,6 +216,7 @@ class PushSubscriptionIn(BaseModel):
     keys: PushKeys
     lang: Literal["en", "es"] | None = None
     replaces: str | None = Field(None, max_length=1000, description="Endpoint of a subscription this one renews")
+    filters: PushFilters | None = Field(None, description="What to be notified about; omit to keep the current filters")
 
 
 class PushUnsubscribe(BaseModel):
