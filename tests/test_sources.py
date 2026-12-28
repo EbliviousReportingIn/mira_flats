@@ -316,3 +316,20 @@ def test_publication_date_from_cards_embedded_json_and_detail():
 
     detail = """<html><head><meta property="article:published_time" content="2026-12-01T08:00:00Z"></head></html>"""
     assert extract_detail(detail, "https://a.test/x/1")["published_at"].isoformat() == "2026-12-01T08:00:00+00:00"
+
+
+def test_lease_term_from_listing_text_then_agency_default():
+    page = """<article class="card"><a href="/p/1"><h3>Piso en Gràcia</h3></a> 1.300 € La finalidad del contrato es temporal.</article>
+      <article class="card"><a href="/p/2"><h3>Piso en Sants</h3></a> 1.200 € 60 m²</article>"""
+    pages = {"https://agency.test/rent": (200, page), "https://agency.test/sale": (200, page)}
+
+    def fetch(operation, **cfg):
+        client = PoliteClient("t", min_interval=0, transport=_site_transport(pages, []))
+        config = AgencyConfig(name="a", selectors=CardSelectors(card="article.card"), search_urls=[
+            {"url": "https://agency.test/rent", "operation": "rent"},
+            {"url": "https://agency.test/sale", "operation": "sale"}], **cfg)
+        return [l.lease_term for l in asyncio.run(AgencySource(config, client).fetch(SearchQuery(operation=operation)))]
+
+    assert fetch("rent") == ["short", None]
+    assert fetch("rent", lease_term="long") == ["short", "long"]
+    assert fetch("sale", lease_term="long") == [None, None]

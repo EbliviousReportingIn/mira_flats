@@ -61,6 +61,10 @@ def matches(listing: Listing, q: SearchQuery) -> bool:
         return False
     if q.elevator and listing.elevator is False:
         return False
+    # Ads for ordinary leases rarely state a length, while seasonal ones have to say what they are:
+    # unknown counts as long-term, never as short-term.
+    if q.lease_term and q.operation == "rent" and (listing.lease_term or "long") != q.lease_term:
+        return False
     if q.areas and not any(
         area_matches(a, neighborhood=listing.neighborhood, district=listing.district, address=listing.address)
         for a in q.areas

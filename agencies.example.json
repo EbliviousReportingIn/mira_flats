@@ -2,6 +2,7 @@
   "agencies": [
     {
       "name": "ShBarcelona",
+      "lease_term": "long",
       "search_urls": [
         {
           "url": "https://www.shbarcelona.com/apartments-for-rent/long-term/barcelona?page={page}",
@@ -190,6 +191,7 @@
     },
     {
       "name": "Loca Barcelona",
+      "lease_term": "long",
       "search_urls": [
         {
           "url": "https://www.locabarcelona.com/en/property-status/long-term-rental/",
@@ -205,6 +207,7 @@
     },
     {
       "name": "aTemporal",
+      "lease_term": "short",
       "search_urls": [
         {
           "url": "https://www.atemporalbarcelona.es/alquiler-por-meses-barcelona?p={page}",
@@ -227,6 +230,7 @@
     },
     {
       "name": "Serviguest",
+      "lease_term": "short",
       "search_urls": [
         {
           "url": "https://serviguest.com/propiedades/page/{page}/",

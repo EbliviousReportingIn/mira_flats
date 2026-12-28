@@ -125,6 +125,12 @@ field / `published` selector above; ISO dates, Unix timestamps, `12/11/2026`,
 `3 de noviembre` and relative text such as `hace 3 días` or `fa 2 setmanes` are understood.
 Where a source gives no date, the card says "seen …" instead, so the two are never confused.
 
+**Rental length.** Rentals are marked short-term (1–11 months) or long-term (12+) from what the ad
+says ("alquiler temporal", "larga estancia", "contract duration is 5 years"…), or else from the
+agency's `lease_term` (`"short"` or `"long"`) in its config; set it for agencies that only do one
+kind. If neither says, the length is shown as "Not stated". The 12+ filter includes those
+flats, because ordinary leases rarely mention a length; the 1–11 filter leaves them out.
+
 Each `search_urls` entry is a URL or `{"url": …, "operation": "rent" | "sale"}`. URLs can use
 `{page}`, `{min_price}`, `{max_price}`, `{min_bedrooms}` and `{min_size}`. Pagination stops at
 an empty page, a 404, or a page that repeats the previous one.
@@ -134,7 +140,7 @@ an empty page, a 404, or a page that repeats the previous one.
 Run `mira-flats serve` and open http://127.0.0.1:8000. The UI is a single HTML file
 (`mira_flats/static/index.html`) with no build step, served by the API.
 
-- **Search**: filter by rent or buy, price (with quick presets), minimum bedrooms, size,
+- **Search**: filter by rent or buy, rental length (1–11 months or 12+), price (with quick presets), minimum bedrooms, size,
   districts and barris, furnished, lift and source. You can also show only flats below the
   district €/m², flats whose price has dropped, or flats first seen in the last 48 hours.
   Filters are kept in the URL, so you can bookmark or share a search. *Fetch new listings*

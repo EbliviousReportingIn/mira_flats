@@ -25,8 +25,8 @@ from pydantic import BaseModel, Field
 
 from ..areas import norm
 from ..http import BlockedByRobots, PoliteClient
-from ..models import Listing, Operation, SearchQuery
-from ..parsing import enrich_from_text, parse_bedrooms, parse_date, parse_number, parse_size
+from ..models import LeaseTerm, Listing, Operation, SearchQuery
+from ..parsing import enrich_from_text, parse_bedrooms, parse_date, parse_lease_term, parse_number, parse_size
 from .base import canonical_url, id_from_url
 
 log = logging.getLogger(__name__)
@@ -94,6 +94,9 @@ class AgencyConfig(BaseModel):
     )
     operation: Operation = Field("rent", description="Default operation for search_urls given as plain strings")
     max_pages: int = 1
+    lease_term: LeaseTerm | None = Field(
+        None, description="What the agency's rentals are unless a listing says otherwise: short (1-11 months) or long (12+)"
+    )
     contact_email: str | None = None
     contact_phone: str | None = None
     selectors: CardSelectors | None = None
@@ -322,6 +325,7 @@ def extract_cards(html: str, base_url: str, sel: CardSelectors) -> list[dict]:
             "bathrooms": _count(card, sel.bathrooms),
             "address": _text(card, sel.address),
             "neighborhood": _text(card, sel.neighborhood),
+            "lease_term": parse_lease_term(title) or parse_lease_term(card_text),
         }
         if sel.published:
             el = card.select_one(sel.published)
@@ -472,6 +476,16 @@ def _has_text(fields: dict, required: dict[str, str]) -> bool:
     return all(norm(needle) in norm(str(fields.get(field) or "")) for field, needle in required.items())
 
 
+def _lease_term(fields: dict, default: str | None) -> str | None:
+    """What the listing itself says wins over the agency's default."""
+    return (
+        parse_lease_term(fields.get("title"))
+        or fields.get("lease_term")
+        or parse_lease_term(fields.get("description"))
+        or default
+    )
+
+
 class AgencySource:
     def __init__(self, config: AgencyConfig, client: PoliteClient):
         self.config = config
@@ -579,6 +593,7 @@ class AgencySource:
                     lon=f.get("lon"),
                     furnished=f.get("furnished"),
                     elevator=f.get("elevator"),
+                    lease_term=_lease_term(f, self.config.lease_term) if query.operation == "rent" else None,
                     description=f.get("description"),
                     images=f.get("images") or [],
                     published_at=f.get("published_at"),

@@ -177,3 +177,18 @@ def test_public_mode_hides_personal_features(tmp_path):
         # ?refresh=true is ignored rather than letting visitors trigger fetching
         client.post("/search?refresh=true", json={})
         assert c.service.sources[0].calls == 1
+
+
+def test_lease_term_filter(container):
+    for sid, term in (("s", "short"), ("l", "long"), ("u", None)):
+        container.db.upsert_listing(L("agency", sid, price=1000, lease_term=term))
+    container.db.upsert_listing(L("agency", "sale", price=300000, operation="sale"))
+    with TestClient(create_app(container)) as client:
+        def found(**query):
+            return {l["source_id"] for l in client.post("/search", json=query).json()}
+
+        assert found() == {"s", "l", "u"}
+        assert found(lease_term="short") == {"s"}
+        assert found(lease_term="long") == {"l", "u"}  # no stated length counts as an ordinary lease
+        assert found(operation="sale", lease_term="short") == {"sale"}  # rentals only
+        assert client.post("/search", json={"lease_term": "weekly"}).status_code == 422

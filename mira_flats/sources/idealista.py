@@ -14,6 +14,7 @@ import time
 import httpx
 
 from ..models import Listing, SearchQuery
+from ..parsing import parse_lease_term
 
 log = logging.getLogger(__name__)
 
@@ -136,6 +137,9 @@ class IdealistaSource:
             lat=el.get("latitude"),
             lon=el.get("longitude"),
             elevator=el.get("hasLift"),
+            lease_term=(parse_lease_term(texts.get("title")) or parse_lease_term(el.get("description")))
+            if operation == "rent"
+            else None,
             description=el.get("description"),
             images=[el["thumbnail"]] if el.get("thumbnail") else [],
             agency_name=contact.get("commercialName") or contact.get("contactName"),

@@ -22,6 +22,7 @@ def _query(args: argparse.Namespace) -> SearchQuery:
         areas=args.area or [],
         furnished=True if args.furnished else None,
         elevator=True if args.elevator else None,
+        lease_term=args.lease_term,
         sort=args.sort,
         limit=args.limit,
     )
@@ -71,6 +72,7 @@ def main() -> None:
     s.add_argument("--area", action="append", help="District or barri; repeatable")
     s.add_argument("--furnished", action="store_true")
     s.add_argument("--elevator", action="store_true")
+    s.add_argument("--lease-term", choices=["short", "long"], help="Rentals of 1-11 months (short) or 12+ (long)")
     s.add_argument("--sort", default="newest", choices=["newest", "price_asc", "price_desc", "eur_per_m2", "deal"])
     s.add_argument("--limit", type=int, default=30)
     s.add_argument("--no-refresh", action="store_true", help="Only query the local database")
