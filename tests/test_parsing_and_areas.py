@@ -5,6 +5,7 @@ from mira_flats.parsing import (
     parse_bedrooms,
     parse_elevator,
     parse_furnished,
+    parse_lease_term,
     parse_number,
     parse_size,
 )
@@ -98,3 +99,25 @@ def test_parse_date(value, expected):
 
     got = parse_date(value, now=datetime(2026, 12, 9, 12, tzinfo=timezone.utc))
     assert (got.strftime("%Y-%m-%dT%H:%M") if got else None) == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Piso de alquiler temporal en el Clot", "short"),
+    ("La finalidad del contrato es temporal.", "short"),
+    ("Condiciones: Alquiler de temporada, superior a 32 días", "short"),
+    ("destinado a un alquiler de media estancia", "short"),
+    ("MONTHLY RENTAL ShBarcelona presents this penthouse", "short"),
+    ("Contrato de 11 meses", "short"),
+    ("Contrato de 12 meses", "long"),
+    ("Alquiler de larga estancia con dos años de obligado cumplimiento", "long"),
+    ("The contract duration is 5 years.", "long"),
+    ("No se acepta alquiler temporal", "long"),
+    ("Una vivienda elegante y atemporal", None),
+    ("confort durante todo el año, independientemente de la temporada", None),
+    ("No consta contrato de arrendamiento de vivienda en los últimos 5 años", None),
+    ("Monthly rental: 1200 €", None),
+    ("Alquiler temporal o larga estancia", None),  # says both
+    (None, None),
+])
+def test_parse_lease_term(text, expected):
+    assert parse_lease_term(text) == expected

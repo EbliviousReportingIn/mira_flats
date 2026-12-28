@@ -94,6 +94,45 @@ def parse_elevator(text: str | None) -> bool | None:
     )
 
 
+_RENTAL = r"(?:alquiler(?:es)?|lloguers?|arrendamiento|contrat[oe]?|contracte|pisos?|pis|[áa]tico|[àa]tic|apartamento|apartament|vivienda|habitatge|estancia|estada)"
+_NOT_SHORT_TERM = re.compile(
+    rf"\b(?:no|not|sin|sense)\b[^.;|]{{0,25}}(?:\btemporal\b|\b(?:de|por|per) temporadas?\b|\bshort[- ]?(?:term|let)|\bseasonal\b)", re.I
+)
+_SHORT_TERM = re.compile(
+    rf"\b{_RENTAL}\b[^.;|]{{0,30}}\b(?:temporal|(?:de|por|per) temporadas?)\b"
+    r"|\b(?:alquiler|lloguer) por meses\b|\blloguer per mesos\b"
+    r"|\b(?:corta|media|curta|mitjana) (?:estancia|estada|temporada)\b"
+    r"|\b(?:short|mid|medium)[- ]?term\b|\b(?:seasonal|temporary) (?:rent|let|lease|contract)"
+    r"|\bmonthly rentals?\b(?!\s*(?:price|amount|cost|is\b|of\b|[:€\d]))",
+    re.I,
+)
+_LONG_TERM = re.compile(
+    r"\b(?:larga|llarga) (?:estancia|estada|duraci[óo]n?|temp)|\blong[- ]?term\b|\b(?:vivienda|habitatge) habitual\b", re.I
+)
+_CONTRACT_LENGTH = re.compile(
+    r"\b(?:contract|contrat[oe]?|contracte|lease)\s+(?:duration\s+|length\s+)?(?:is|of|for|de|por|per|m[íi]nimo(?: de)?|minimum(?: of)?)"
+    r"\s+(\d+)\s*(mes(?:es|os)?|months?|a[ñn]os?|anys?|years?)\b",
+    re.I,
+)
+
+
+def parse_lease_term(text: str | None) -> str | None:
+    """'short' (1-11 months), 'long' (12+), or None when the text doesn't say or says both."""
+    if not text:
+        return None
+    found = set()
+    if _NOT_SHORT_TERM.search(text):
+        found.add("long")
+        text = _NOT_SHORT_TERM.sub(" ", text)
+    if _SHORT_TERM.search(text):
+        found.add("short")
+    if _LONG_TERM.search(text):
+        found.add("long")
+    for n, unit in _CONTRACT_LENGTH.findall(text):
+        found.add("short" if unit.lower().startswith("m") and int(n) < 12 else "long")
+    return found.pop() if len(found) == 1 else None
+
+
 def enrich_from_text(fields: dict, text: str | None) -> dict:
     """Fill missing size/bedrooms/etc. in `fields` from a free-text blob."""
     if not text:

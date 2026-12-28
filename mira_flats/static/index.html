@@ -400,6 +400,13 @@ pre.msg { white-space: pre-wrap; font: inherit; background: var(--surface-2); pa
         </div>
       </div>
 
+      <div class="fgroup" id="term-group">
+        <div class="flabel" data-i18n>Rental length</div>
+        <div class="seg" role="group" aria-label="Rental length" data-i18n-attr="aria-label" id="f-lease_term">
+          <button data-v="" data-i18n>Any</button><button data-v="short" data-i18n>1–11 months</button><button data-v="long" data-i18n>12+ months</button>
+        </div>
+      </div>
+
       <div class="fgroup">
         <div class="flabel" id="price-label">Price (€/month)</div>
         <div class="range">
@@ -635,6 +642,10 @@ const ES = {
   "Operation": "Operación",
   "Rent": "Alquiler",
   "Buy": "Compra",
+  "Rental length": "Duración del alquiler",
+  "1–11 months": "1–11 meses",
+  "12+ months": "12+ meses",
+  "Not stated": "No indicada",
   "Price (€/month)": "Precio (€/mes)",
   "Price (€)": "Precio (€)",
   "Min": "Mín.",
@@ -1092,9 +1103,10 @@ const ACTION_LABEL = {
 };
 const statusLabel = (s) => t(STATUS_LABEL[s] || s);
 const actionLabel = (s) => t(ACTION_LABEL[s] || s);
+const TERM_LABEL = { short: "1–11 months", long: "12+ months" };
 const DEFAULTS = {
   operation: "rent", min_price: null, max_price: null, min_size: null, max_size: null, min_bedrooms: null,
-  areas: [], furnished: null, elevator: false, sources: [], sort: "newest", deals: false, drops: false, fresh: false,
+  areas: [], furnished: null, elevator: false, lease_term: null, sources: [], sort: "newest", deals: false, drops: false, fresh: false,
   favs: false, hide_contacted: false,
 };
 const state = {
@@ -1123,6 +1135,7 @@ function filtersFromURL() {
   for (const k of ["min_price", "max_price", "min_size", "max_size", "min_bedrooms"]) if (p.has(k) && p.get(k) !== "") f[k] = Number(p.get(k));
   if (p.get("operation") === "sale") f.operation = "sale";
   if (p.has("furnished")) f.furnished = p.get("furnished") === "true";
+  if (f.operation === "rent" && TERM_LABEL[p.get("term")]) f.lease_term = p.get("term");
   f.elevator = p.get("elevator") === "1";
   f.deals = p.get("deals") === "1";
   f.drops = p.get("drops") === "1";
@@ -1139,6 +1152,7 @@ function filtersToURL() {
   if (f.operation !== "rent") p.set("operation", f.operation);
   for (const k of ["min_price", "max_price", "min_size", "max_size", "min_bedrooms"]) if (f[k] != null) p.set(k, f[k]);
   if (f.furnished != null) p.set("furnished", f.furnished);
+  if (f.lease_term) p.set("term", f.lease_term);
   if (f.elevator) p.set("elevator", "1");
   if (f.deals) p.set("deals", "1");
   if (f.drops) p.set("drops", "1");
@@ -1155,6 +1169,7 @@ function toQuery(f = state.filters) {
   return {
     operation: f.operation, min_price: f.min_price, max_price: f.max_price, min_size: f.min_size, max_size: f.max_size,
     min_bedrooms: f.min_bedrooms, areas: f.areas, furnished: f.furnished, elevator: f.elevator || null,
+    lease_term: f.lease_term,
     sources: f.sources.length ? f.sources : null, sort: f.sort, limit: 500,
   };
 }
@@ -1188,7 +1203,7 @@ function clientFilter(list) {
 // flat visible in the Shortlist even after it drops out of the database or the search results.
 const MARKS_KEY = "mira-marks";
 const SNAP_FIELDS = ["id", "title", "address", "price", "operation", "size_m2", "bedrooms", "bathrooms", "neighborhood", "district",
-  "source", "url", "elevator", "furnished", "published_at", "first_seen", "agency_name", "contact_phone", "contact_email"];
+  "source", "url", "elevator", "furnished", "lease_term", "published_at", "first_seen", "agency_name", "contact_phone", "contact_email"];
 const marks = {
   data: {},
   load() {
@@ -1328,6 +1343,8 @@ function syncFilterUI() {
   setSeg("f-operation", f.operation);
   setSeg("f-min_bedrooms", f.min_bedrooms);
   setSeg("f-furnished", f.furnished);
+  setSeg("f-lease_term", f.lease_term);
+  $("#term-group").hidden = f.operation !== "rent";
   for (const k of ["min_price", "max_price", "min_size", "max_size"]) $(`#f-${k}`).value = f[k] ?? "";
   $("#f-elevator").checked = !!f.elevator;
   $("#f-deals").checked = f.deals;
@@ -1341,6 +1358,7 @@ function syncFilterUI() {
 function activeFilterList() {
   const f = state.filters, out = [];
   const unit = f.operation === "rent" ? t("/mo") : "";
+  if (f.lease_term) out.push([t(TERM_LABEL[f.lease_term]), () => { f.lease_term = null; }]);
   if (f.min_price != null || f.max_price != null) out.push([`${f.min_price != null ? eur(f.min_price) : "0"} – ${f.max_price != null ? eur(f.max_price) : t("any")}${unit}`, () => { f.min_price = f.max_price = null; }]);
   if (f.min_bedrooms != null) out.push([f.min_bedrooms === 0 ? t("Studio+") : t("{n}+ bedrooms", { n: f.min_bedrooms }), () => { f.min_bedrooms = null; }]);
   if (f.min_size != null || f.max_size != null) out.push([`${f.min_size ?? 0}–${f.max_size ?? "∞"} m²`, () => { f.min_size = f.max_size = null; }]);
@@ -1364,6 +1382,7 @@ function renderActiveFilters() {
 }
 function summarize(q) {
   const parts = [q.operation === "sale" ? t("Buy") : t("Rent")];
+  if (q.lease_term) parts.push(t(TERM_LABEL[q.lease_term]));
   if (q.min_price != null || q.max_price != null) parts.push(q.min_price != null && q.max_price != null ? `${eur(q.min_price)}–${eur(q.max_price)}` : q.max_price != null ? `≤ ${eur(q.max_price)}` : `≥ ${eur(q.min_price)}`);
   if (q.min_bedrooms != null) parts.push(q.min_bedrooms === 0 ? t("studio+") : t("{n}+ bd", { n: q.min_bedrooms }));
   if (q.min_size != null) parts.push(`≥ ${q.min_size} m²`);
@@ -1377,7 +1396,7 @@ function summarize(q) {
 function bindFilters() {
   $$("#f-operation button").forEach((b) => b.addEventListener("click", () => {
     if (state.filters.operation === b.dataset.v) return;
-    state.filters.operation = b.dataset.v; state.filters.min_price = state.filters.max_price = null;
+    state.filters.operation = b.dataset.v; state.filters.min_price = state.filters.max_price = state.filters.lease_term = null;
     syncFilterUI(); onFiltersChanged();
   }));
   $$("#f-min_bedrooms button").forEach((b) => b.addEventListener("click", () => {
@@ -1385,6 +1404,9 @@ function bindFilters() {
   }));
   $$("#f-furnished button").forEach((b) => b.addEventListener("click", () => {
     state.filters.furnished = b.dataset.v === "" ? null : b.dataset.v === "true"; syncFilterUI(); onFiltersChanged();
+  }));
+  $$("#f-lease_term button").forEach((b) => b.addEventListener("click", () => {
+    state.filters.lease_term = b.dataset.v || null; syncFilterUI(); onFiltersChanged();
   }));
   const numChanged = debounce(() => { renderPresets(); renderActiveFilters(); onFiltersChanged(); }, 450);
   for (const k of ["min_price", "max_price", "min_size", "max_size"]) {
@@ -1518,6 +1540,7 @@ function card(l) {
         l.size_m2 ? h("span", null, `${num(l.size_m2)} m²`) : null,
         bedsLabel(l.bedrooms) ? h("span", null, bedsLabel(l.bedrooms)) : null,
         l.bathrooms ? h("span", null, t("{n} ba", { n: l.bathrooms })) : null,
+        l.lease_term ? h("span", { class: "muted" }, t(TERM_LABEL[l.lease_term])) : null,
         l.elevator ? h("span", { class: "muted" }, t("Lift")) : null),
       h("div", { class: "loc" }, where),
       l.title ? h("div", { class: "card-title" }, l.title) : null,
@@ -1567,12 +1590,13 @@ async function openListing(id) {
     [t("Area"), [l.neighborhood, l.district].filter(Boolean).join(", ") || "—"],
     [t("Address"), l.address || "—"],
     [t("Floor"), l.floor || "—"],
+    l.operation === "rent" ? [t("Rental length"), t(TERM_LABEL[l.lease_term] || "Not stated")] : null,
     [t("Lift"), yesNo(l.elevator)],
     [t("Furnished"), yesNo(l.furnished)],
     [t("Published"), l.published_at ? `${dateFmt.format(new Date(l.published_at))} (${dayAgo(l.published_at)})` : t("Not given by source")],
     [t("First seen"), l.first_seen ? `${fmtDT(l.first_seen)} (${ago(l.first_seen)})` : "—"],
     [t("Last seen"), ago(l.last_seen)],
-  ];
+  ].filter(Boolean);
   const contact = [
     l.agency_name ? [t("Advertiser"), l.agency_name] : null,
     l.contact_phone ? [t("Phone"), h("a", { href: `tel:${l.contact_phone.replace(/[^\d+]/g, "")}` }, l.contact_phone)] : null,

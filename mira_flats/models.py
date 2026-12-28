@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Operation = Literal["rent", "sale"]
+LeaseTerm = Literal["short", "long"]  # short: 1-11 months (seasonal / "temporal"); long: 12 months or more
 SortOrder = Literal["newest", "price_asc", "price_desc", "eur_per_m2", "deal"]
 
 
@@ -23,6 +24,11 @@ class SearchQuery(BaseModel):
     )
     furnished: bool | None = None
     elevator: bool | None = None
+    lease_term: LeaseTerm | None = Field(
+        None,
+        description="Rentals only. 'short' = 1-11 months: listings that say so. 'long' = 12+ months: every "
+        "rental not marked short-term, since ads for ordinary leases rarely state a length.",
+    )
     sources: list[str] | None = Field(None, description="Restrict to these source names")
     sort: SortOrder = "newest"
     limit: int = Field(100, ge=1, le=1000)
@@ -49,6 +55,7 @@ class Listing(BaseModel):
     lon: float | None = None
     furnished: bool | None = None
     elevator: bool | None = None
+    lease_term: LeaseTerm | None = Field(None, description="Rentals only; null when the source doesn't say")
     description: str | None = None
     images: list[str] = Field(default_factory=list)
     agency_name: str | None = None
