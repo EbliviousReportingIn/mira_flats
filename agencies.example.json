@@ -2,6 +2,7 @@
   "agencies": [
     {
       "name": "ShBarcelona",
+      "enabled": false,
       "lease_term": "long",
       "search_urls": [
         {
@@ -47,6 +48,7 @@
     },
     {
       "name": "Tecnocasa",
+      "enabled": false,
       "search_urls": [
         {
           "url": "https://www.tecnocasa.es/alquiler/vivienda/cataluna/barcelona/barcelona.html/pag-{page}",
@@ -79,6 +81,7 @@
     },
     {
       "name": "Bcn Advisors",
+      "enabled": false,
       "search_urls": [
         {
           "url": "https://www.bcn-advisors.com/alquiler-viviendas/barcelona/page/{page}",
@@ -101,6 +104,7 @@
     },
     {
       "name": "Coldwell Banker",
+      "enabled": false,
       "search_urls": [
         {
           "url": "https://www.coldwellbanker.es/pisos-en-alquiler-en-barcelona?p={page}",
@@ -127,6 +131,7 @@
     },
     {
       "name": "aProperties",
+      "enabled": false,
       "search_urls": [
         {
           "url": "https://www.aproperties.es/pisos-alquiler-barcelona?p={page}",
@@ -153,6 +158,7 @@
     },
     {
       "name": "Housfy",
+      "enabled": false,
       "search_urls": [
         {
           "url": "https://housfy.com/alquiler-inmuebles/barcelona/barcelona?page={page}",
@@ -173,6 +179,7 @@
     },
     {
       "name": "iad",
+      "enabled": false,
       "search_urls": [
         {
           "url": "https://www.iadespana.es/anuncios/barcelona_08/alquiler/piso?page={page}",
@@ -191,6 +198,7 @@
     },
     {
       "name": "Loca Barcelona",
+      "enabled": false,
       "lease_term": "long",
       "search_urls": [
         {
@@ -207,6 +215,7 @@
     },
     {
       "name": "aTemporal",
+      "enabled": false,
       "lease_term": "short",
       "search_urls": [
         {
@@ -230,6 +239,7 @@
     },
     {
       "name": "Serviguest",
+      "enabled": false,
       "lease_term": "short",
       "search_urls": [
         {
@@ -247,6 +257,7 @@
     },
     {
       "name": "Max Ricart",
+      "enabled": false,
       "search_urls": [
         {
           "url": "https://www.maxricart.com/propiedades-de-lujo-en-barcelona/zona-alta/{page}",
@@ -289,6 +300,7 @@
     },
     {
       "name": "Larsson Estate",
+      "enabled": false,
       "search_urls": [
         {
           "url": "https://www.larssonestate.com/properties/barcelona/",

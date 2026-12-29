@@ -80,6 +80,11 @@ class Container:
     ):
         self.settings = settings
         self.db = Database(settings.db_path)
+        # Agencies switched off in the config: what we stored from them must not stay on show.
+        self.disabled_sources = {a.name for a in load_agency_configs(settings.agencies_file) if not a.enabled}
+        hidden = self.db.deactivate_sources(self.disabled_sources)
+        if hidden:
+            log.info("hid %d listings from disabled agencies", hidden)
         self.mailer = mailer or Mailer(settings)
         self.push = PushService(self.db, settings.vapid_subject, client=push_client)
         self.service = ApartmentService(
@@ -250,7 +255,7 @@ def create_app(container: Container | None = None) -> FastAPI:
     @app.get("/listings/{listing_id}", response_model=StoredListing)
     def get_listing(listing_id: int):
         listing = c().db.get_listing(listing_id)
-        if listing is None:
+        if listing is None or (c().settings.public_mode and listing.source in c().disabled_sources):
             raise HTTPException(404, "listing not found")
         return listing
 

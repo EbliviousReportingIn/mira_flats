@@ -731,6 +731,9 @@ const ES = {
   "updating…": "actualizando…",
   "{n} flat": "{n} piso",
   "{n} flats": "{n} pisos",
+  "Listings are paused": "Los anuncios están en pausa",
+  "We're not showing any flats at the moment. Please check back later.":
+    "Ahora mismo no mostramos ningún piso. Vuelve más adelante.",
   "No sources configured yet": "Aún no hay fuentes configuradas",
   "Nothing matches these filters": "Nada coincide con estos filtros",
   "No listings yet": "Aún no hay anuncios",
@@ -1499,9 +1502,10 @@ function renderResults() {
     const noSources = !state.meta.sources.length;
     const anyFilter = activeFilterList().length > 0;
     box.replaceChildren(h("div", { class: "empty" },
-      h("h3", null, t(noSources ? "No sources configured yet" : anyFilter ? "Nothing matches these filters" : "No listings yet")),
+      h("h3", null, t(noSources ? (PUBLIC() ? "Listings are paused" : "No sources configured yet") : anyFilter ? "Nothing matches these filters" : "No listings yet")),
       h("p", null, t(noSources
-        ? "Add your Idealista API keys to .env and/or agency sites to agencies.json, restart the server, then fetch listings."
+        ? PUBLIC() ? "We're not showing any flats at the moment. Please check back later."
+        : "Add your Idealista API keys to .env and/or agency sites to agencies.json, restart the server, then fetch listings."
         : anyFilter ? "Try widening the price range or adding more areas. Listings with unknown price or size don't pass those filters."
         : PUBLIC() ? "Listings are being collected from the agencies. Check back in a few minutes."
         : "Fetch listings from your sources to get started.")),

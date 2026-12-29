@@ -1,5 +1,7 @@
 import asyncio
+import json
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,6 +9,7 @@ from fastapi.testclient import TestClient
 from mira_flats.app import Container, create_app
 from mira_flats.config import Settings
 from mira_flats.models import Listing, SearchQuery
+from mira_flats.sources.agency import load_agency_configs
 
 
 class FakeSource:
@@ -192,3 +195,37 @@ def test_lease_term_filter(container):
         assert found(lease_term="long") == {"l", "u"}  # no stated length counts as an ordinary lease
         assert found(operation="sale", lease_term="short") == {"sale"}  # rentals only
         assert client.post("/search", json={"lease_term": "weekly"}).status_code == 422
+
+
+def test_disabled_agency_is_not_fetched_and_its_stored_listings_are_hidden(tmp_path):
+    path = tmp_path / "agencies.json"
+
+    def start(enabled):
+        path.write_text(json.dumps({"agencies": [
+            {"name": "Off", "enabled": enabled, "search_urls": ["https://off.test/"]},
+            {"name": "On", "search_urls": ["https://on.test/"]},
+        ]}))
+        return Container(Settings(db_path=str(tmp_path / "d.db"), agencies_file=str(path), public_mode=True, refresh_hours=0))
+
+    c = start(True)
+    off_id, _ = c.db.upsert_listing(L("Off", "1", price=1000))
+    on_id, _ = c.db.upsert_listing(L("On", "1", price=2000))
+    assert len(c.service.search(SearchQuery())) == 2
+    asyncio.run(c.aclose())
+
+    with TestClient(create_app(start(False))) as api:
+        assert api.get("/sources").json() == ["On"]
+        assert [l["source"] for l in api.post("/search", json={}).json()] == ["On"]
+        assert api.get(f"/listings/{off_id}").status_code == 404
+        assert api.get(f"/listings/{on_id}").status_code == 200
+
+    # Switching it back on and fetching the listing again restores it.
+    c = start(True)
+    c.db.upsert_listing(L("Off", "1", price=1000))
+    assert len(c.service.search(SearchQuery())) == 2
+    asyncio.run(c.aclose())
+
+
+def test_shipped_agencies_are_all_disabled():
+    configs = load_agency_configs(str(Path(__file__).parent.parent / "agencies.example.json"))
+    assert len(configs) == 12 and not any(a.enabled for a in configs)

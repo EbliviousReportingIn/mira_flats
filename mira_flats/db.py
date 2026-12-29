@@ -175,6 +175,14 @@ class Database:
                 "UPDATE listings SET active = 0 WHERE active = 1 AND last_seen < ?", (cutoff,)
             ).rowcount
 
+    def deactivate_sources(self, sources: set[str]) -> int:
+        """Hide the stored listings of these sources. Fetching a listing again brings it back."""
+        with self._lock, self._conn:
+            return sum(
+                self._conn.execute("UPDATE listings SET active = 0 WHERE active = 1 AND source = ?", (s,)).rowcount
+                for s in sources
+            )
+
     def _row_to_listing(self, row: sqlite3.Row) -> StoredListing:
         history = [
             PricePoint(price=r["price"], seen_at=_dt(r["seen_at"]))

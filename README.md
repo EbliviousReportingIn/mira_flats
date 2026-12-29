@@ -65,6 +65,10 @@ cp agencies.example.json agencies.json  # ready-made Barcelona agencies (see bel
 
 ### Agencies
 
+**All twelve are currently switched off** (`"enabled": false`), because none of their terms gives
+permission to republish listings. Get an agency's permission before setting it to `true`, then
+restart. Listings already stored from a disabled agency are hidden at startup, not deleted.
+
 `agencies.example.json` comes with twelve Barcelona agencies, each tested against its live site
 in late November 2026. Counts are what the site listed for Barcelona city at the time.
 
@@ -245,8 +249,8 @@ Set `MIRA_FLATS_PUBLIC=true` to run Mira Flats as a read-only public site:
 - The server refreshes every source (rent, then sale) every `MIRA_FLATS_REFRESH_HOURS` hours,
   6 by default. Rentals appear within a minute of the first start, sales after a few minutes.
 
-The included `Dockerfile` runs in public mode with the twelve agencies from
-`agencies.example.json` and keeps its database in `/data`.
+The included `Dockerfile` runs in public mode with the agencies enabled in
+`agencies.example.json` (currently none, so it shows no listings) and keeps its database in `/data`.
 
 ### Deploying on Railway (about 15 minutes, roughly $5 a month)
 
